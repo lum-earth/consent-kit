@@ -13,29 +13,39 @@ A cookie banner for any website. It asks visitors before any tracking starts, ho
 - **Respects Global Privacy Control.** A browser that sends GPC is treated as Reject until the visitor chooses otherwise.
 - **Fits the site.** Wording per language, the site's own colours, and the page's own font.
 
-[docs/REGULATIONS.md](docs/REGULATIONS.md) lists the EU, Spanish, UK, Californian and Google rules this follows, with official links.
+[docs/REGULATIONS.md](docs/REGULATIONS.md) lists the EU, Spanish, UK, Californian and Google rules this follows, with official links. AI agents (and people) putting the kit on a site follow [AGENTS.md](AGENTS.md), which gives the order of work and the points where a person decides.
 
 ## Choose your stack
 
 | | WordPress | Next.js or React | Plain HTML or any other stack |
 |---|---|---|---|
 | **Install** | Upload the plugin zip once | `npm install` the release | Two `<script>` tags |
-| **Settings live in** | The site's database, changed with `configure.py` | A settings file in your code | The page |
-| **Trackers wait by** | Listing their hosts in `wp.block` (automatic) | Wrapping them in `<ConsentGate>` | Marking them `type="text/plain"` |
-| **Consent log** | Built in (Tools > Consent log) | Sent to a log endpoint | Sent to a log endpoint |
+| **Settings live in** | The site's database, changed in Settings > Consent Kit or with `configure.py` | A settings file in your code | The page |
+| **Trackers wait by** | Found and held back automatically, or listed in `wp.block` | Wrapping them in `<ConsentGate>` | Marking them `type="text/plain"` |
+| **Consent log** | Built in (Settings > Consent Kit > Consent log) | Sent to a log endpoint | Sent to a log endpoint |
 | **Updates** | Shown in wp-admin, installed with one click | Change the version in `package.json` | Change the version in the script URL |
 
 ## WordPress
 
 ### Install
 1. Download `consent-kit-<version>.zip` from the [latest release](https://github.com/lum-earth/consent-kit/releases/latest) and upload it in Plugins > Add New > Upload. Activate it. It shows nothing until it has settings.
-2. Copy `sites/_template.json` to `sites/<name>.json` and fill it in (see [Settings](#settings)). `python theme.py https://<site>/ --site <name>` fills in the colours from the live site.
-3. Push the settings with `python configure.py <name> --push`.
-4. Add a "Cookie settings" link to `#cookie-settings` in the footer.
-5. Check the live site with `python audit.py https://<site>/`.
+2. Open **Settings > Consent Kit**. It checks the homepage and fills everything in: trackers found wait until Accept, Reject deletes their cookies, the cookie table lists them, and the cookie or privacy policy page is picked. Adjust the wording and colours, and save. The banner goes live with the first save.
+3. Add `[consent_kit_settings_link]` (or any link to `#cookie-settings`) to the footer, and `[consent_kit_cookies]` to the cookie policy.
+4. Check the live site with `python audit.py https://<site>/`.
 
-### Change settings later
-Settings live in the site's database and change through an admin-only REST route, with no re-upload.
+[AGENTS.md](AGENTS.md) has the whole job, including moving policies off a banner service and removing an old banner.
+
+### The settings screen
+Settings > Consent Kit has three tabs.
+
+- **Settings.** The banner's wording, policy page and main colours, and the trackers. With "Handle trackers automatically" on (the default for new sites), every recognised tracker found on the homepage is held back until Accept each time you save or run the checks, Accept allows analytics (and the advertising signals if Google Ads is on the site), Reject deletes their cookies, and the cookie table gets a row for each. Trackers are only ever added, never removed, because the check sees the homepage only. Everything else (trackers one by one, the cookie table, languages, more colours, the consent log, the cookie name) is under Advanced. Checks at the top warn about trackers that run before a choice, other banners, ads, policies hosted elsewhere, a missing policy page or cookie table, and a missing "Cookie settings" link.
+- **Consent log.** The last 30 days with the acceptance rate, a lookup by consent ID, and CSV export.
+- **Banner versions.** What the banner said for each policy version, so a consent ID in the log can be matched to the wording that visitor saw.
+
+The old Tools > Consent log address opens the log tab.
+
+### Change settings by script
+Settings can also be kept in `sites/<name>.json` and pushed through an admin-only REST route, so changes are reviewed in a pull request. `python theme.py https://<site>/ --site <name>` fills in the colours from the live site. wp-admin and `configure.py` change the same settings, so pull before editing a file and diff before pushing: a push replaces everything on the site with the file.
 
 ```bash
 python configure.py <name> --diff                        # live settings vs sites/<name>.json
@@ -49,17 +59,18 @@ python configure.py <name> --pull                        # copy the live setting
 
 ### What the plugin adds on WordPress
 - **Trackers held back without code changes.** Any script that loads from or mentions a host in `wp.block` is held until Accept, and its preload hints are removed. JSON-LD and other data scripts are left alone. Adding `googletagmanager.com` gives Consent Mode's basic mode, where Google receives nothing before Accept.
-- **Consent log and proof.** Tools > Consent log shows the last 30 days with the acceptance rate, finds a consent ID, exports CSV, and shows what the banner said for each policy version. Rows are deleted after `wp.logRetentionDays` (3 years by default).
+- **Consent log and proof.** The Consent log and Banner versions tabs (see above). Rows are deleted after `wp.logRetentionDays` (3 years by default).
+- **Shortcodes.** `[consent_kit_cookies]` prints the cookie table: the banner's own cookie, always set, plus each row in `wp.cookies`, set only after Accept, in the page's language (English or Spanish). `[consent_kit_settings_link]` prints a "Cookie settings" link that reopens the banner.
 - **Log endpoint for other sites.** Sites without WordPress can send their choices to this site's log once their host is listed in `wp.allowedOrigins`.
 - **Legal pages.** Pages listed in `wp.legalPages` get `noindex, follow` and are left out of the Yoast sitemap.
-- **Safe by default.** With no settings the plugin prints nothing. While an older per-site banner plugin is active it stays silent and shows an admin notice, so visitors never see two banners.
+- **Safe by default.** With no settings the plugin prints nothing and asks an admin to set it up. While one of our older per-site banner plugins is active it stays silent, and while any other banner plugin is active it says so in wp-admin, so visitors never see two banners.
 - **Reviewed updates.** The plugin reads `update.json` from this repository and shows a new release as an update in wp-admin within about 12 hours. An admin installs it with Update, so nothing reaches a live site without a person checking it. It never installs itself, even with auto-updates switched on for all plugins, and it only accepts a zip attached to one of this repository's GitHub releases. No wordpress.org plugin can overwrite it.
 
 ## Next.js and React
 
 ### Install
 ```bash
-npm install https://codeload.github.com/lum-earth/consent-kit/tar.gz/refs/tags/v1.1.2
+npm install https://codeload.github.com/lum-earth/consent-kit/tar.gz/refs/tags/v1.2.0
 ```
 Use the release tarball URL. npm saves a `github:` address as `git+ssh` in the lockfile, which fails in CI and Docker builds that have no SSH key.
 
@@ -120,7 +131,7 @@ A link to `#cookie-settings` reopens the banner, or call `openConsentSettings()`
 Put both tags first in `<head>`, before any tracker, with the version pinned:
 ```html
 <script>window.ConsentKitConfig = { /* settings, see below */ };</script>
-<script src="https://cdn.jsdelivr.net/gh/lum-earth/consent-kit@v1.1.2/consent-kit.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/lum-earth/consent-kit@v1.2.0/consent-kit.js"></script>
 ```
 
 ### Make trackers wait
@@ -151,7 +162,9 @@ The same settings work on every stack. [schema/config.schema.json](schema/config
 | `links.<lang>` | Not WordPress | Link to the privacy policy per language. |
 | `logEndpoint` | Not WordPress | Where each choice is sent. |
 | `wp.policyPage` | WordPress | Policy page ID, slug or URL. |
+| `wp.auto` | WordPress | Handle trackers automatically from the homepage check (see [The settings screen](#the-settings-screen)). |
 | `wp.block` | WordPress | Hosts whose scripts wait for Accept. |
+| `wp.cookies` | WordPress | Cookies set after Accept (`name`, `provider`, `purpose`, `duration`), shown by `[consent_kit_cookies]`. |
 | `wp.legalPages` | WordPress | Page slugs that get noindex. |
 | `wp.log`, `wp.logRetentionDays`, `wp.allowedOrigins` | WordPress | Consent log on or off, how long it is kept, and other hosts allowed to log here. |
 
@@ -159,7 +172,7 @@ The same settings work on every stack. [schema/config.schema.json](schema/config
 
 Each choice is stored with a random consent ID (also kept in the visitor's cookie, so a record can be matched to a browser), Accept or Reject, the policy version, the language, the page and the time in UTC. No IP address is stored.
 
-- **WordPress sites** keep their log in their own database (Tools > Consent log).
+- **WordPress sites** keep their log in their own database (Settings > Consent Kit > Consent log).
 - **Other sites** send each choice to `logEndpoint`. Point it at a Consent Kit WordPress site run by the same organisation, and list your host in that site's `wp.allowedOrigins`. The log must stay with the organisation responsible for the site's data.
 - **Your own endpoint** works too. [docs/INTEGRATION.md](docs/INTEGRATION.md#log-endpoint) describes what it receives and must check.
 
@@ -187,11 +200,12 @@ Sites that show Google AdSense or Ad Manager ads in the EEA or UK need a Google-
 |---|---|
 | `consent-kit.js` | The banner. Every stack runs this file. |
 | `adapters/` | The `@borjablm/consent-kit` package: `inlineScript()` and helpers, `<ConsentKitScript>`, `useConsent()` and `<ConsentGate>`, with TypeScript types. `core.mjs` is generated from `consent-kit.js`. |
-| `wordpress/consent-kit.php` | The WordPress plugin. |
+| `wordpress/consent-kit.php`, `wordpress/admin.php` | The WordPress plugin: the banner, blocking and log, and the wp-admin screens with the homepage checks. |
 | `schema/config.schema.json` | The settings, as a JSON Schema. |
 | `sites/*.json` | Settings for each WordPress site we run. `_template.json` starts a new one. |
 | `configure.py`, `theme.py`, `audit.py` | Settings push, colours from a live site, and the cookie audit. |
 | `docs/` | `INTEGRATION.md` (the technical contract) and `REGULATIONS.md` (the rules). |
+| `AGENTS.md`, `CLAUDE.md` | How an AI agent puts the kit on a site, and where it starts. |
 | `build.py`, `release.py`, `test/` | Build, release and tests. |
 
 **Tests.** `python test/lint.py` runs gitleaks, PHP 7.4+ compatibility, the WordPress-Extra coding standards and ESLint, with zero findings allowed. `python test/test_js.py` runs the banner in Chrome with every settings file. `python test/test_adapters.py` (after `npm install`) checks the React adapters with React 18. `python test/test_wp.py` runs the plugin in a throwaway WordPress, including an update. The lint and WordPress tests need Docker.

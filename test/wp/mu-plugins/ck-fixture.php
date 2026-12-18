@@ -34,3 +34,23 @@ add_action(
 		echo '<p><a href="#cookie-settings" id="reopen">Configurar cookies</a></p><aside id="qc-ads-bar">ads</aside>';
 	}
 );
+
+// The settings screen checks the homepage from the server. Inside the container the site answers on
+// port 80, so the check is pointed there with the Host header the site expects.
+add_filter(
+	'consent_kit_scan_url',
+	function () {
+		return 'http://127.0.0.1/?ck_scan=1';
+	}
+);
+add_filter(
+	'http_request_args',
+	function ( $args, $url ) {
+		if ( 0 === strpos( $url, 'http://127.0.0.1/' ) ) {
+			$args['headers']['Host'] = 'localhost:8089';
+		}
+		return $args;
+	},
+	10,
+	2
+);
