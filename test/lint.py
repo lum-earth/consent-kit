@@ -22,8 +22,8 @@ PHPCS = (
     "cd /tmp && composer init -q -n --name=ck/lint 2>/dev/null; "
     "composer config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true && "
     "composer require -q -n --dev wp-coding-standards/wpcs:^3 phpcompatibility/phpcompatibility-wp:^2.1 >/dev/null 2>&1 && "
-    "vendor/bin/phpcs --standard=PHPCompatibilityWP --runtime-set testVersion 7.4- /src/consent-kit.php && "
-    "vendor/bin/phpcs --standard=WordPress-Extra --exclude=WordPress.Files.FileName /src/consent-kit.php"
+    "vendor/bin/phpcs --standard=PHPCompatibilityWP --runtime-set testVersion 7.4- /src && "
+    "vendor/bin/phpcs --standard=WordPress-Extra --exclude=WordPress.Files.FileName /src"
 )
 ESLINT = (
     "mkdir /l && cd /l && npm init -y >/dev/null && npm i -s eslint@9 @eslint/js@9 globals@15 >/dev/null 2>&1 && "
@@ -42,7 +42,8 @@ CHECKS = [
 
 
 def suppressions_have_reasons():
-    bad = [f"line {i}" for i, line in enumerate((ROOT / "wordpress" / "consent-kit.php").read_text(encoding="utf-8").splitlines(), 1)
+    bad = [f"{php.name} line {i}" for php in sorted((ROOT / "wordpress").glob("*.php"))
+           for i, line in enumerate(php.read_text(encoding="utf-8").splitlines(), 1)
            if "phpcs:ignore" in line and not re.search(r"phpcs:ignore [\w.]+(, [\w.]+)* -- \S", line)]
     return not bad, ", ".join(bad)
 

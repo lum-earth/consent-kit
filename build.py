@@ -85,6 +85,7 @@ def build():
     out = DIST / f"consent-kit-{v}.zip"
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(HERE / "wordpress" / "consent-kit.php", "consent-kit/consent-kit.php")
+        z.write(HERE / "wordpress" / "admin.php", "consent-kit/admin.php")
         z.write(HERE / "consent-kit.js", "consent-kit/consent-kit.js")
     manifest = {
         "version": v,

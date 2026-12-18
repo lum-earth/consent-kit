@@ -77,6 +77,22 @@
         "block": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9._/:-]{2,100}$" }, "description": "Hosts whose scripts wait for Accept." },
         "legalPages": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9._/:-]{2,100}$" } },
         "allowedOrigins": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9._/:-]{2,100}$" }, "description": "Other hosts allowed to log here." },
+        "auto": { "type": "boolean", "description": "Handle trackers automatically: each save or check in wp-admin holds back every recognised tracker found on the homepage and fills in the signals, cookies to delete and cookie table. Trackers are only added, never removed." },
+        "cookies": {
+          "type": "array",
+          "description": "Cookies set after Accept, shown by the [consent_kit_cookies] table on the policy page.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string", "pattern": "^[A-Za-z0-9_.*<>-]{1,60}$" },
+              "provider": { "type": "string", "maxLength": 80 },
+              "purpose": { "type": "string", "maxLength": 300 },
+              "duration": { "type": "string", "maxLength": 40 }
+            }
+          }
+        },
         "log": { "type": "boolean", "default": true },
         "logRetentionDays": { "type": "integer", "minimum": 30, "maximum": 3650, "default": 1095 }
       }

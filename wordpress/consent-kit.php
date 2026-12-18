@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Consent Kit
- * Description: Accept/Reject cookie banner with Google Consent Mode v2, scripts held until consent, a consent log for proof, and noindex on legal pages. The same plugin runs on every site; each site's settings are stored in the database and set through the admin-only REST route consent-kit/v1/config (configure.py). New releases show as updates in wp-admin and are installed by an admin, never automatically. Replaces Azvai, Lumination and QueCafe Cookie Consent.
- * Version: 1.1.3
+ * Description: Accept/Reject cookie banner with Google Consent Mode v2, scripts held until consent, a consent log for proof, a cookie table for your policy, and noindex on legal pages. Set it up in Settings > Consent Kit, or push settings through the admin-only REST route consent-kit/v1/config (configure.py). New releases show as updates in wp-admin and are installed by an admin, never automatically.
+ * Version: 1.2.0
  * Author: Azvai
  * Requires at least: 6.5
  * Requires PHP: 7.4
@@ -12,9 +12,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CONSENT_KIT_VERSION    = '1.1.3';
+const CONSENT_KIT_VERSION    = '1.2.0';
 const CONSENT_KIT_DB_VERSION = '1';
 const CONSENT_KIT_OPTION     = 'consent_kit_config';
+const CONSENT_KIT_FILE       = __FILE__;
 if ( ! defined( 'CONSENT_KIT_UPDATE_URL' ) ) {
 	define( 'CONSENT_KIT_UPDATE_URL', 'https://raw.githubusercontent.com/lum-earth/consent-kit/main/update.json' );
 }
@@ -140,6 +141,29 @@ function consent_kit_validate( $c ) {
 				$out['wp'][ $k ][] = $v;
 			}
 		}
+	}
+	// The cookie list shown by [consent_kit_cookies]. Kept only when given, so older settings files stay as they are.
+	if ( isset( $wp['cookies'] ) ) {
+		$out['wp']['cookies'] = array();
+		foreach ( (array) $wp['cookies'] as $row ) {
+			$name = is_array( $row ) && isset( $row['name'] ) ? (string) $row['name'] : '';
+			if ( ! preg_match( '/^[A-Za-z0-9_.*<>-]{1,60}$/', $name ) ) {
+				$err[] = 'wp.cookies entries need a cookie name (letters, numbers, _ . - * and <ID>)';
+				continue;
+			}
+			$clean = array( 'name' => $name );
+			foreach ( array(
+				'provider' => 80,
+				'purpose'  => 300,
+				'duration' => 40,
+			) as $k => $max ) {
+				$clean[ $k ] = mb_substr( trim( wp_strip_all_tags( is_string( $row[ $k ] ?? null ) ? $row[ $k ] : '' ) ), 0, $max );
+			}
+			$out['wp']['cookies'][] = $clean;
+		}
+	}
+	if ( isset( $wp['auto'] ) ) {
+		$out['wp']['auto'] = (bool) $wp['auto'];
 	}
 	$out['wp']['log']              = isset( $wp['log'] ) ? (bool) $wp['log'] : true;
 	$out['wp']['logRetentionDays'] = isset( $wp['logRetentionDays'] ) ? (int) $wp['logRetentionDays'] : 1095;
@@ -462,10 +486,18 @@ add_action(
 	}
 );
 
-/* ---------------------------------------------------------------- admin: Tools > Consent log */
+/* ---------------------------------------------------------------- admin: the Consent log tab */
 
+/** The Consent log tab of Settings > Consent Kit. */
 function consent_kit_admin_page() {
 	global $wpdb;
+	if ( ! consent_kit_wp( 'log', true ) ) {
+		echo '<p>The consent log is off for this site. Turn it on under Settings, Advanced.</p>';
+		return;
+	}
+	if ( get_option( 'consent_kit_db_version' ) !== CONSENT_KIT_DB_VERSION ) {
+		consent_kit_install();
+	}
 	$table = consent_kit_table();
 	$since = gmdate( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS );
 	$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT choice, COUNT(*) AS n FROM {$table} WHERE created_at >= %s GROUP BY choice", $since ), OBJECT_K ); // phpcs:ignore WordPress.DB.PreparedSQL -- the only interpolation is the table name from $wpdb->prefix; values go through prepare().
@@ -473,14 +505,14 @@ function consent_kit_admin_page() {
 	$no    = isset( $rows['denied'] ) ? (int) $rows['denied']->n : 0;
 	$find  = isset( $_GET['consent_id'] ) ? preg_replace( '/[^a-f0-9]/', '', strtolower( (string) wp_unslash( $_GET['consent_id'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only lookup on an admin-only page; it changes nothing.
 	?>
-<div class="wrap">
-	<h1>Consent log</h1>
+<div class="consent-kit-log">
 	<p>Every Accept or Reject is stored with a random consent ID (also kept in the visitor's <code><?php echo esc_html( consent_kit_config()['cookie'] ?? '' ); ?></code> cookie), the policy version, page path and time. No IP address or other personal data is stored. Rows older than <?php echo (int) consent_kit_wp( 'logRetentionDays', 1095 ); ?> days are deleted daily.</p>
 	<h2>Last 30 days</h2>
 	<p>Accepted: <strong><?php echo (int) $yes; ?></strong> &nbsp; Rejected: <strong><?php echo (int) $no; ?></strong><?php echo $yes + $no ? ' &nbsp; Acceptance rate: <strong>' . esc_html( round( 100 * $yes / ( $yes + $no ) ) ) . '%</strong>' : ''; ?></p>
 	<h2>Look up a consent ID</h2>
 	<form method="get">
-		<input type="hidden" name="page" value="consent-kit-log">
+		<input type="hidden" name="page" value="consent-kit">
+		<input type="hidden" name="tab" value="log">
 		<input type="text" name="consent_id" value="<?php echo esc_attr( $find ); ?>" size="24" placeholder="20 hex characters">
 		<?php submit_button( 'Look up', 'secondary', '', false ); ?>
 	</form>
@@ -496,19 +528,8 @@ function consent_kit_admin_page() {
 		}
 		echo '</tbody></table>';
 	}
-	$history = get_option( 'consent_kit_banner_history', array() );
-	if ( $history ) {
-		echo '<h2>What the banner said, by policy version</h2><table class="widefat striped" style="max-width:900px"><thead><tr><th>Saved (UTC)</th><th>Version</th><th>Grants</th><th>Wording</th></tr></thead><tbody>';
-		foreach ( array_reverse( $history ) as $h ) {
-			$words = array();
-			foreach ( $h['texts'] as $lang => $t ) {
-				$words[] = '<strong>' . esc_html( $lang ) . '</strong> ' . esc_html( $t['message'] ) . ' [' . esc_html( $t['reject'] ) . '] [' . esc_html( $t['accept'] ) . ']';
-			}
-			echo '<tr><td>' . esc_html( $h['saved_at'] ) . '</td><td>' . (int) $h['version'] . '</td><td>' . esc_html( implode( ', ', $h['grant'] ) ) . '</td><td>' . wp_kses_post( implode( '<br>', $words ) ) . '</td></tr>';
-		}
-		echo '</tbody></table>';
-	}
 	?>
+	<p>What the banner said for each policy version is on the Banner versions tab.</p>
 	<h2>Export</h2>
 	<p><a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=consent_kit_export' ), 'consent_kit_export' ) ); ?>">Download CSV</a></p>
 </div>
@@ -556,19 +577,24 @@ function consent_kit_rest_config_get() {
 	);
 }
 
+/** Save clean settings: store, record the banner wording, clear page caches. Returns the caches cleared. */
+function consent_kit_store( $clean ) {
+	update_option( CONSENT_KIT_OPTION, $clean, true );
+	consent_kit_config( true );
+	consent_kit_record_banner( $clean );
+	return consent_kit_purge_page_caches();
+}
+
 function consent_kit_rest_config_put( WP_REST_Request $request ) {
 	$clean = consent_kit_validate( json_decode( $request->get_body(), true ) );
 	if ( is_wp_error( $clean ) ) {
 		return $clean;
 	}
-	update_option( CONSENT_KIT_OPTION, $clean, true );
-	consent_kit_config( true );
-	consent_kit_record_banner( $clean );
 	return new WP_REST_Response(
 		array(
 			'saved'          => true,
 			'config'         => $clean,
-			'caches_cleared' => consent_kit_purge_page_caches(),
+			'caches_cleared' => consent_kit_store( $clean ),
 		)
 	);
 }
@@ -622,6 +648,77 @@ add_action(
 				),
 			)
 		);
+	}
+);
+
+/* ---------------------------------------------------------------- shortcodes for the policy page and footer */
+
+/** Words for the cookie table and settings link, in English and Spanish; other languages get English. */
+function consent_kit_words( $lang ) {
+	$words = array(
+		'en' => array(
+			'cookie'   => 'Cookie',
+			'provider' => 'Provider',
+			'purpose'  => 'Purpose',
+			'duration' => 'Duration',
+			'when'     => 'When it is set',
+			'always'   => 'Always (needed for the site to remember your choice)',
+			'accepted' => 'Only if you accept',
+			'own'      => 'Stores your cookie choice and a random consent ID, so we can show the choice was made.',
+			'days'     => '%d days',
+			'settings' => 'Cookie settings',
+		),
+		'es' => array(
+			'cookie'   => 'Cookie',
+			'provider' => 'Proveedor',
+			'purpose'  => 'Finalidad',
+			'duration' => 'Duración',
+			'when'     => 'Cuándo se instala',
+			'always'   => 'Siempre (necesaria para recordar tu elección)',
+			'accepted' => 'Solo si aceptas',
+			'own'      => 'Guarda tu elección sobre las cookies y un identificador aleatorio, para poder demostrar que la hiciste.',
+			'days'     => '%d días',
+			'settings' => 'Configurar cookies',
+		),
+	);
+	return $words[ $lang ] ?? $words['en'];
+}
+
+/** [consent_kit_cookies]: the banner's own cookie plus the cookies listed in settings, as a table. */
+function consent_kit_cookie_table() {
+	$cfg = consent_kit_config();
+	if ( ! $cfg ) {
+		return '';
+	}
+	$w    = consent_kit_words( consent_kit_lang() );
+	$rows = array(
+		array( $cfg['cookie'], wp_parse_url( home_url(), PHP_URL_HOST ), $w['own'], sprintf( $w['days'], (int) $cfg['maxAgeDays'] ), $w['always'] ),
+	);
+	foreach ( (array) consent_kit_wp( 'cookies', array() ) as $c ) {
+		$rows[] = array( $c['name'], $c['provider'], $c['purpose'], $c['duration'], $w['accepted'] );
+	}
+	$html = '<table class="consent-kit-cookies"><thead><tr>';
+	foreach ( array( 'cookie', 'provider', 'purpose', 'duration', 'when' ) as $k ) {
+		$html .= '<th>' . esc_html( $w[ $k ] ) . '</th>';
+	}
+	$html .= '</tr></thead><tbody>';
+	foreach ( $rows as $r ) {
+		$html .= '<tr><td><code>' . esc_html( $r[0] ) . '</code></td><td>' . esc_html( $r[1] ) . '</td><td>' . esc_html( $r[2] ) . '</td><td>' . esc_html( $r[3] ) . '</td><td>' . esc_html( $r[4] ) . '</td></tr>';
+	}
+	return $html . '</tbody></table>';
+}
+
+/** [consent_kit_settings_link]: a link that reopens the banner. [consent_kit_settings_link text="..."] changes its words. */
+function consent_kit_settings_link( $atts ) {
+	$atts = shortcode_atts( array( 'text' => consent_kit_words( consent_kit_lang() )['settings'] ), $atts, 'consent_kit_settings_link' );
+	return '<a href="#cookie-settings" class="consent-kit-settings">' . esc_html( $atts['text'] ) . '</a>';
+}
+
+add_action(
+	'init',
+	function () {
+		add_shortcode( 'consent_kit_cookies', 'consent_kit_cookie_table' );
+		add_shortcode( 'consent_kit_settings_link', 'consent_kit_settings_link' );
 	}
 );
 
@@ -704,13 +801,7 @@ add_action(
 			return;
 		}
 		if ( ! consent_kit_config() ) {
-			add_action(
-				'admin_notices',
-				function () {
-					echo '<div class="notice notice-warning"><p><strong>Consent Kit</strong> is installed but has no settings for this site yet, so no banner is shown. Push them with configure.py (consent-kit/v1/config).</p></div>';
-				}
-			);
-			return;
+			return; // admin.php tells admins to set it up.
 		}
 
 		// The consent default has to come before any Google tag in <head>.
@@ -772,12 +863,6 @@ add_action(
 				}
 			);
 			add_action(
-				'admin_menu',
-				function () {
-					add_management_page( 'Consent log', 'Consent log', 'manage_options', 'consent-kit-log', 'consent_kit_admin_page' );
-				}
-			);
-			add_action(
 				'admin_init',
 				function () {
 					if ( get_option( 'consent_kit_db_version' ) !== CONSENT_KIT_DB_VERSION ) {
@@ -788,3 +873,7 @@ add_action(
 		}
 	}
 );
+
+if ( is_admin() ) {
+	require_once __DIR__ . '/admin.php';
+}
