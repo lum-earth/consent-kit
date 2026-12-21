@@ -60,6 +60,8 @@ export interface ConsentKitConfig {
   hideWhileOpen?: string[];
   /** Treat the Global Privacy Control signal as Reject when there is no choice yet. Default true. Never read as Accept. */
   respectGpc?: boolean;
+  /** Send the page path with each choice to the log. Default true. */
+  logPath?: boolean;
   /** Where each choice is POSTed for the consent log (a Consent Kit WordPress site, or your own endpoint). */
   logEndpoint?: string;
 }

@@ -46,7 +46,7 @@ function consent_kit_validate( $c ) {
 	if ( ! is_array( $c ) ) {
 		return new WP_Error( 'consent_kit_invalid', 'Config must be a JSON object.', array( 'status' => 400 ) );
 	}
-	$known = array( 'site', 'cookie', 'version', 'maxAgeDays', 'grant', 'clearCookies', 'defaultLang', 'texts', 'theme', 'zIndex', 'hideWhileOpen', 'respectGpc', 'wp' );
+	$known = array( 'site', 'cookie', 'version', 'maxAgeDays', 'grant', 'clearCookies', 'defaultLang', 'texts', 'theme', 'zIndex', 'hideWhileOpen', 'respectGpc', 'logPath', 'wp' );
 	foreach ( array_diff( array_keys( $c ), $known ) as $k ) {
 		$err[] = "unknown key \"$k\"";
 	}
@@ -113,8 +113,12 @@ function consent_kit_validate( $c ) {
 			$out['theme'][ $k ] = $v;
 		}
 	}
-	$out['zIndex']        = isset( $c['zIndex'] ) ? (int) $c['zIndex'] : 99999;
-	$out['respectGpc']    = isset( $c['respectGpc'] ) ? (bool) $c['respectGpc'] : true;
+	$out['zIndex']     = isset( $c['zIndex'] ) ? (int) $c['zIndex'] : 99999;
+	$out['respectGpc'] = isset( $c['respectGpc'] ) ? (bool) $c['respectGpc'] : true;
+	// Only kept when set, so settings files without it still match the live settings.
+	if ( isset( $c['logPath'] ) ) {
+		$out['logPath'] = (bool) $c['logPath'];
+	}
 	$out['hideWhileOpen'] = array();
 	foreach ( (array) ( $c['hideWhileOpen'] ?? array() ) as $sel ) {
 		if ( ! is_string( $sel ) || ! preg_match( '/^[#.\w\s\[\]="\'*^$|~:>+-]{1,120}$/', $sel ) ) {

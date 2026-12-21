@@ -159,6 +159,7 @@ The same settings work on every stack. [schema/config.schema.json](schema/config
 | `theme` | All | Colours and rounding (`bg`, `fg`, `border`, `link`, `button`, `buttonText`, `buttonBg`, `buttonHoverBg`, `buttonHoverFg`, `radius`, `buttonRadius`, `shadow`, `maxWidth`). |
 | `zIndex`, `hideWhileOpen` | All | Stacking order, and CSS selectors hidden while the banner is open (for example a chat bubble). |
 | `respectGpc` | All | Treat Global Privacy Control as Reject (default on). |
+| `logPath` | All | Send the page path with each choice to the log (default on). Turn it off when paths can carry codes or user IDs, such as `/invite/<code>/`. |
 | `links.<lang>` | Not WordPress | Link to the privacy policy per language. |
 | `logEndpoint` | Not WordPress | Where each choice is sent. |
 | `wp.policyPage` | WordPress | Policy page ID, slug or URL. |
@@ -170,7 +171,7 @@ The same settings work on every stack. [schema/config.schema.json](schema/config
 
 ## The consent log
 
-Each choice is stored with a random consent ID (also kept in the visitor's cookie, so a record can be matched to a browser), Accept or Reject, the policy version, the language, the page and the time in UTC. No IP address is stored.
+Each choice is stored with a random consent ID (also kept in the visitor's cookie, so a record can be matched to a browser), Accept or Reject, the policy version, the language, the page and the time in UTC. No IP address is stored. With `logPath` off, the page is left out.
 
 - **WordPress sites** keep their log in their own database (Settings > Consent Kit > Consent log).
 - **Other sites** send each choice to `logEndpoint`. Point it at a Consent Kit WordPress site run by the same organisation, and list your host in that site's `wp.allowedOrigins`. The log must stay with the organisation responsible for the site's data.

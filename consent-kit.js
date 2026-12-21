@@ -57,10 +57,10 @@
 
 	function log(choice, id, lang) {
 		if (!cfg.logEndpoint) { return; }
-		var body = JSON.stringify({
-			id: id, choice: choice, version: VERSION, lang: lang,
-			site: cfg.site || location.hostname, path: location.pathname.slice(0, 255)
-		});
+		var entry = { id: id, choice: choice, version: VERSION, lang: lang, site: cfg.site || location.hostname };
+		// Paths can carry codes or user IDs (/invite/<code>/), so a site can leave them out.
+		if (cfg.logPath !== false) { entry.path = location.pathname.slice(0, 255); }
+		var body = JSON.stringify(entry);
 		// Logging never blocks the choice: a failed beacon falls back to fetch, a failed fetch is dropped.
 		if (navigator.sendBeacon && attempt(function () { return navigator.sendBeacon(cfg.logEndpoint, body); }) === true) { return; }
 		if (w.fetch) {

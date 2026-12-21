@@ -357,6 +357,10 @@ def tests():
     page = wp_admin("consent_kit_versions_page();")
     check("versions tab: shows what the banner said per version", "What the banner said, by policy version" in page and "Acepto" in page)
 
+    no_path = json.loads(wp("eval", "echo wp_json_encode(consent_kit_validate(array_merge(get_option('consent_kit_config'), array('logPath' => false))));"))
+    check("logPath: kept when set", no_path.get("logPath") is False, no_path.get("logPath"))
+    check("logPath: left out when not set, so settings files still match", "logPath" not in json.loads(wp("option", "get", "consent_kit_config", "--format=json")))
+
     # Cookie table and settings link for the policy page and footer.
     wp("eval", "$c = get_option('consent_kit_config'); $c['site'] = 'shop.example.org'; $c['wp']['cookies'] = array(array('name' => '_ga', 'provider' => 'Google', 'purpose' => 'Analytics <b>x</b>', 'duration' => '2 years')); update_option('consent_kit_config', consent_kit_validate($c));")
     table = wp("eval", "echo do_shortcode('[consent_kit_cookies]');")
