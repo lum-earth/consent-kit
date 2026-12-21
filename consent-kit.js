@@ -11,7 +11,7 @@
 	var cfg = w.ConsentKitConfig || {};
 	var NAME = cfg.cookie || 'ck_consent';
 	var VERSION = parseInt(cfg.version, 10) || 1;
-	var MAX_AGE = Math.round((cfg.maxAgeDays || 182) * 86400);
+	var MAX_AGE = Math.round((cfg.maxAgeDays || 180) * 86400);
 	var GRANT = cfg.grant || ['analytics_storage'];
 	var CLEAR = cfg.clearCookies || ['_ga'];
 	var SIGNALS = ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage'];
