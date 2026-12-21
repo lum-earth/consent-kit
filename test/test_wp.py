@@ -197,6 +197,17 @@ def settings_screen_first_run():
         check("ask everyone again: version raised to 2", json.loads(wp("option", "get", "consent_kit_config", "--format=json"))["version"] == 2 and "asked again (policy version 2)" in pg.content())
 
         pg.click("details.ck-adv > summary")
+        pg.fill('input[name="ck[site]"]', "WWW.Example.org")
+        save.click()
+        pg.wait_for_load_state()
+        check("site: set in wp-admin, stored lowercase", json.loads(wp("option", "get", "consent_kit_config", "--format=json"))["site"] == "www.example.org")
+        pg.click("details.ck-adv > summary")
+        pg.fill('input[name="ck[site]"]', "")
+        save.click()
+        pg.wait_for_load_state()
+        check("site: left empty, falls back to this site's host", json.loads(wp("option", "get", "consent_kit_config", "--format=json"))["site"] == "localhost")
+
+        pg.click("details.ck-adv > summary")
         pg.fill('input[name="ck[maxAgeDays]"]', "999")
         save.click()
         pg.wait_for_load_state()
@@ -347,9 +358,10 @@ def tests():
     check("versions tab: shows what the banner said per version", "What the banner said, by policy version" in page and "Acepto" in page)
 
     # Cookie table and settings link for the policy page and footer.
-    wp("eval", "$c = get_option('consent_kit_config'); $c['wp']['cookies'] = array(array('name' => '_ga', 'provider' => 'Google', 'purpose' => 'Analytics <b>x</b>', 'duration' => '2 years')); update_option('consent_kit_config', consent_kit_validate($c));")
+    wp("eval", "$c = get_option('consent_kit_config'); $c['site'] = 'shop.example.org'; $c['wp']['cookies'] = array(array('name' => '_ga', 'provider' => 'Google', 'purpose' => 'Analytics <b>x</b>', 'duration' => '2 years')); update_option('consent_kit_config', consent_kit_validate($c));")
     table = wp("eval", "echo do_shortcode('[consent_kit_cookies]');")
     check("cookie table: banner cookie listed as always set, with its lifetime", "<code>qc_consent</code>" in table and "180 days" in table and "Always (needed" in table, table[:400])
+    check("cookie table: banner cookie's provider is the configured site", "<code>qc_consent</code></td><td>shop.example.org</td>" in table, table[:400])
     check("cookie table: listed cookies shown as set only after Accept, tags stripped", "<code>_ga</code>" in table and "Only if you accept" in table and "<b>" not in table, table[-400:])
     link = wp("eval", "echo do_shortcode('[consent_kit_settings_link]');")
     check("settings link shortcode reopens the banner", link == '<a href="#cookie-settings" class="consent-kit-settings">Cookie settings</a>', link)

@@ -149,7 +149,7 @@ The same settings work on every stack. [schema/config.schema.json](schema/config
 
 | Key | Stack | Meaning |
 |---|---|---|
-| `site` | All | Host name, recorded in the log. |
+| `site` | All | Host name, recorded in the log. On WordPress it is also the provider of the banner's own cookie in `[consent_kit_cookies]`, so a WordPress site that feeds a site on another host (a headless front end) sets it to that host. |
 | `cookie` | All | Cookie that stores the choice. Changing it loses everyone's choice. |
 | `version` | All | Policy version. Raise it to ask everyone again. |
 | `maxAgeDays` | All | How long a choice lasts, 1 to 395 days (default 180). |

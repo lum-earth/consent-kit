@@ -204,6 +204,11 @@ function consent_kit_purge_page_caches() {
 	return $done;
 }
 
+/** The site visitors see: the `site` setting, or this WordPress site's host. */
+function consent_kit_site( $cfg ) {
+	return ! empty( $cfg['site'] ) ? $cfg['site'] : wp_parse_url( home_url(), PHP_URL_HOST );
+}
+
 function consent_kit_wp( $key, $fallback = null ) {
 	$cfg = consent_kit_config();
 	return isset( $cfg['wp'][ $key ] ) ? $cfg['wp'][ $key ] : $fallback;
@@ -280,9 +285,7 @@ function consent_kit_js_config() {
 	$cfg['lang']  = $lang;
 	$url          = consent_kit_policy_url( $lang );
 	$cfg['links'] = $url ? array( $lang => $url ) : array();
-	if ( empty( $cfg['site'] ) ) {
-		$cfg['site'] = wp_parse_url( home_url(), PHP_URL_HOST );
-	}
+	$cfg['site']  = consent_kit_site( $cfg );
 	if ( consent_kit_wp( 'log', true ) ) {
 		$cfg['logEndpoint'] = rest_url( 'consent-kit/v1/log' );
 	}
@@ -692,7 +695,7 @@ function consent_kit_cookie_table() {
 	}
 	$w    = consent_kit_words( consent_kit_lang() );
 	$rows = array(
-		array( $cfg['cookie'], wp_parse_url( home_url(), PHP_URL_HOST ), $w['own'], sprintf( $w['days'], (int) $cfg['maxAgeDays'] ), $w['always'] ),
+		array( $cfg['cookie'], consent_kit_site( $cfg ), $w['own'], sprintf( $w['days'], (int) $cfg['maxAgeDays'] ), $w['always'] ),
 	);
 	foreach ( (array) consent_kit_wp( 'cookies', array() ) as $c ) {
 		$rows[] = array( $c['name'], $c['provider'], $c['purpose'], $c['duration'], $w['accepted'] );
