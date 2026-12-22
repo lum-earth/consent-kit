@@ -158,6 +158,25 @@ def run(site, browser):
         check(f"{tag} logPath off: choice logged without the page path", logged and "path" not in logged[-1] and logged[-1]["choice"] == "granted", logged[-1:])
         g.close()
 
+        # Cloudflare Rocket Loader fires a second, synthetic DOMContentLoaded. The banner must be built only once.
+        rl = browser.new_context(viewport={"width": width, "height": 800})
+        state["html"] = page_html(cfg, lang)
+        rl.route(url, lambda r: r.fulfill(status=200, content_type="text/html", body=state["html"]))
+        rl.route(f"https://{host}/__held.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body="window.__heldSrc = (window.__heldSrc || 0) + 1;"))
+        rl.route(f"https://{host}/wp-json/consent-kit/v1/log", lambda r: r.fulfill(status=201, body="{}"))
+        rp = rl.new_page(); rp.goto(url); rp.wait_for_timeout(300)
+        fire_again = "document.dispatchEvent(new Event('DOMContentLoaded', {bubbles: true})); 1"
+        count = "[document.querySelectorAll('#consent-kit').length, document.querySelectorAll('#consent-kit-css').length]"
+        rp.evaluate(fire_again)
+        check(f"{tag} second DOMContentLoaded: still one banner, still open", rp.evaluate(count) == [1, 1] and rp.is_visible("#consent-kit"), rp.evaluate(count))
+        rp.locator("#ck-accept").last.click(); rp.wait_for_timeout(400)
+        still_open = rp.evaluate("document.querySelectorAll('#consent-kit:not([hidden])').length")
+        check(f"{tag} second DOMContentLoaded: Accept leaves no banner open", still_open == 0, still_open)
+        rp.evaluate(fire_again); rp.wait_for_timeout(200)
+        check(f"{tag} DOMContentLoaded after Accept: banner stays closed, held scripts ran once",
+              not rp.is_visible("#consent-kit") and rp.evaluate("[window.__heldInline, window.__heldSrc]") == [1, 1], rp.evaluate("[window.__heldInline, window.__heldSrc]"))
+        rl.close()
+
 
 if __name__ == "__main__":
     sites = sys.argv[1:] or sorted(p.stem for p in (ROOT / "sites").glob("*.json"))

@@ -301,7 +301,8 @@ function consent_kit_print() {
 		return;
 	}
 	$js = (string) file_get_contents( __DIR__ . '/consent-kit.js' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reads this plugin's own file, not a URL.
-	echo "<script id=\"consent-kit-js\">\nwindow.ConsentKitConfig = " . wp_json_encode( consent_kit_js_config(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ) . ";\n" . $js . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- our own script; the JSON escapes < > & so no tag can close early.
+	// data-cfasync="false" keeps Cloudflare Rocket Loader from delaying the script past the Google tag.
+	echo "<script id=\"consent-kit-js\" data-cfasync=\"false\">\nwindow.ConsentKitConfig = " . wp_json_encode( consent_kit_js_config(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ) . ";\n" . $js . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- our own script; the JSON escapes < > & so no tag can close early.
 }
 
 /**

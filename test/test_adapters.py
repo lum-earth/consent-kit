@@ -33,7 +33,8 @@ config = {
     "texts": {"en": {"message": "Test </script><script>window.__pwned=1</script> banner.", "accept": "Accept", "reject": "Reject", "link": "Privacy", "label": "Cookie consent"}},
 }
 ssr = subprocess.run(["node", str(ROOT / "test" / "ssr.mjs"), json.dumps(config)], capture_output=True, text=True, encoding="utf-8", cwd=ROOT)
-check("server render: ConsentKitScript renders", ssr.returncode == 0 and ssr.stdout.startswith('<script id="consent-kit-js">'), ssr.stderr or ssr.stdout[:120])
+check("server render: ConsentKitScript renders", ssr.returncode == 0 and ssr.stdout.startswith('<script id="consent-kit-js"'), ssr.stderr or ssr.stdout[:120])
+check("server render: Cloudflare Rocket Loader is told to leave the script alone", 'data-cfasync="false"' in ssr.stdout.split(">")[0], ssr.stdout[:120])
 check("server render: config cannot close the script tag", ssr.stdout.count("</script>") == 1, ssr.stdout.count("</script>"))
 
 APP = """

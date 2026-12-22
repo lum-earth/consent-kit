@@ -20,6 +20,7 @@ add_action(
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","url":"https://wct-3.com/not-a-script"}</script>
 <script type="module" src="https://wct-3.com/module.js"></script>
 <script>window.__untouched = 1;</script>
+<script data-runs-with="consent-kit">window.__runsWith = "wct-3.com";</script>
 		<?php
 	},
 	5

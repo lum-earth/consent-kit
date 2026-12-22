@@ -8,6 +8,7 @@ import { inlineScript } from "./index.mjs";
 export function ConsentKitScript({ config, nonce }) {
   return createElement("script", {
     id: "consent-kit-js",
+    "data-cfasync": "false", // Cloudflare Rocket Loader must not delay the Consent Mode default
     nonce,
     dangerouslySetInnerHTML: { __html: inlineScript(config) },
   });
