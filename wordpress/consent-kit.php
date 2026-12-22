@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Consent Kit
  * Description: Accept/Reject cookie banner with Google Consent Mode v2, scripts held until consent, a consent log for proof, a cookie table for your policy, and noindex on legal pages. Set it up in Settings > Consent Kit, or push settings through the admin-only REST route consent-kit/v1/config (configure.py). New releases show as updates in wp-admin and are installed by an admin, never automatically.
- * Version: 1.2.2
+ * Version: 1.2.3
  * Author: Azvai
  * Requires at least: 6.5
  * Requires PHP: 7.4
@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CONSENT_KIT_VERSION    = '1.2.2';
+const CONSENT_KIT_VERSION    = '1.2.3';
 const CONSENT_KIT_DB_VERSION = '1';
 const CONSENT_KIT_OPTION     = 'consent_kit_config';
 const CONSENT_KIT_FILE       = __FILE__;

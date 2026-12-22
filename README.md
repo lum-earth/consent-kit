@@ -70,7 +70,7 @@ python configure.py <name> --pull                        # copy the live setting
 
 ### Install
 ```bash
-npm install https://codeload.github.com/lum-earth/consent-kit/tar.gz/refs/tags/v1.2.2
+npm install https://codeload.github.com/lum-earth/consent-kit/tar.gz/refs/tags/v1.2.3
 ```
 Use the release tarball URL. npm saves a `github:` address as `git+ssh` in the lockfile, which fails in CI and Docker builds that have no SSH key.
 
@@ -131,7 +131,7 @@ A link to `#cookie-settings` reopens the banner, or call `openConsentSettings()`
 Put both tags first in `<head>`, before any tracker, with the version pinned:
 ```html
 <script>window.ConsentKitConfig = { /* settings, see below */ };</script>
-<script src="https://cdn.jsdelivr.net/gh/lum-earth/consent-kit@v1.2.2/consent-kit.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/lum-earth/consent-kit@v1.2.3/consent-kit.js"></script>
 ```
 If the site uses Cloudflare Rocket Loader, add `data-cfasync="false"` to both tags, before `src`. Otherwise Rocket Loader delays them, and the Google tag can load before the Consent Mode default is set. The WordPress plugin and `<ConsentKitScript>` already do this.
 
