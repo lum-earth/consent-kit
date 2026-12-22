@@ -160,16 +160,19 @@ def impact_tests():
     fake_plugin("acme-widget", "Acme Widget")
     fake_plugin("cp-consent-fallback", "Convert Pro Consent Fallback")
     wp("plugin", "activate", "convertpro", "acme-widget")
-    for entry in ("wp-content/plugins/convertpro/", "convertpro", "plugins/convertpro/assets/js/cp-popup.js"):
+    for entry in ("wp-content/plugins/convertpro/", "convertpro", "plugins/convertpro/assets/js/cp-popup.js", "cp-popup.min.js"):
         r = impact([entry])
         check(f"impact: self-hosted plugin named from the entry {entry}", list(r["hidden"]) == ["convert-pro"] and "pop-ups don't appear" in r["hidden"]["convert-pro"]["text"] and not r["unknown"], r)
     r = impact(["wp-content/plugins/acme-widget", "cdn.example.com/bloom/x.js"])
     check("impact: another held plugin is named from its header", r["unknown"].get("acme-widget", {}).get("name") == "Acme Widget" and not r["hidden"], r)
-    status = "echo implode(' ', array_map('wp_json_encode', consent_kit_status_line(array('version' => 1), consent_kit_impact(array('wp' => array('block' => array('convertpro'))), array()))));"
+    status = "echo implode(' ', array_map('wp_json_encode', consent_kit_status_line(array('version' => 1), consent_kit_impact(array('wp' => array('block' => array('cp-popup.min.js'))), array()))));"
     check("impact: the status line names what is hidden", "Convert Pro stays hidden from visitors" in wp_admin(status))
     wp("plugin", "activate", "cp-consent-fallback")
-    r = impact(["convertpro"])
+    r = impact(["cp-popup.min.js"])
     check("impact: Convert Pro is covered while Convert Pro Consent Fallback is active", r["hidden"]["convert-pro"]["covered"] is True and "stores nothing" in r["hidden"]["convert-pro"]["text"], r)
+    for entry in ("convertpro", "cp-popup"):
+        r = impact([entry])
+        check(f"impact: not covered when {entry} also holds the pop-up styles", r["hidden"]["convert-pro"]["covered"] is False and "Hold back cp-popup.min.js instead" in r["hidden"]["convert-pro"]["text"], r)
     check("impact: the status line leaves covered pop-ups out", "stays hidden" not in wp_admin(status))
     wp("plugin", "uninstall", "convertpro", "acme-widget", "cp-consent-fallback", "--deactivate")
 

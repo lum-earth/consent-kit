@@ -160,19 +160,22 @@ function consent_kit_tracker_library() {
 /**
  * Plugins and widgets that show something to visitors. When one is held back, it disappears for
  * everyone who doesn't accept. Found by plugin folder (a script the site serves itself) or by script
- * host. They are never held back automatically. "coveredBy" is the folder of a plugin that shows
- * those visitors a version that stores nothing.
+ * host. They are never held back automatically. "scripts" are file names a wp.block entry may use on
+ * their own. "coveredBy" is the folder of a plugin that shows those visitors a version that stores
+ * nothing, which only works while the "coverNeeds" file is not held back.
  */
 function consent_kit_visible_plugins() {
 	$popups = "Its pop-ups don't appear.";
 	$chat   = "The chat doesn't appear.";
 	return array(
 		'convert-pro'  => array(
-			'name'      => 'Convert Pro',
-			'folders'   => array( 'convertpro' ),
-			'text'      => $popups,
-			'kinds'     => array( 'popup' ),
-			'coveredBy' => 'cp-consent-fallback',
+			'name'       => 'Convert Pro',
+			'folders'    => array( 'convertpro' ),
+			'scripts'    => array( 'cp-popup.min.js', 'cp-popup.js' ),
+			'text'       => $popups,
+			'kinds'      => array( 'popup' ),
+			'coveredBy'  => 'cp-consent-fallback',
+			'coverNeeds' => 'cp-popup.min.css',
 		),
 		'optinmonster' => array(
 			'name'    => 'OptinMonster',
@@ -422,9 +425,19 @@ function consent_kit_held_plugins( $block ) {
 		if ( dirname( plugin_basename( CONSENT_KIT_FILE ) ) === $dir ) {
 			continue;
 		}
-		$url = plugins_url( $dir . '/' );
+		$url     = plugins_url( $dir . '/' );
+		$scripts = array();
+		foreach ( consent_kit_visible_plugins() as $v ) {
+			if ( in_array( $dir, $v['folders'] ?? array(), true ) ) {
+				$scripts = $v['scripts'] ?? array();
+			}
+		}
 		foreach ( $block as $b ) {
-			if ( false !== strpos( $url, $b ) || false !== strpos( $b, 'plugins/' . $dir . '/' ) || 0 === strpos( $b, $dir . '/' ) ) {
+			$by_name = false;
+			foreach ( $scripts as $script ) {
+				$by_name = $by_name || false !== strpos( $script, $b ) || false !== strpos( $b, $script );
+			}
+			if ( $by_name || false !== strpos( $url, $b ) || false !== strpos( $b, 'plugins/' . $dir . '/' ) || 0 === strpos( $b, $dir . '/' ) ) {
 				$data        = get_plugins( '/' . $dir );
 				$out[ $dir ] = $data[ basename( $file ) ]['Name'] ?? $dir;
 				break;
@@ -475,7 +488,15 @@ function consent_kit_impact( $cfg, $scan ) {
 			if ( in_array( $dir, $v['folders'] ?? array(), true ) ) {
 				$known   = true;
 				$covered = isset( $v['coveredBy'], $folders[ $v['coveredBy'] ] );
-				$add( 'hidden', $key, $v['name'], $covered ? 'Convert Pro Consent Fallback shows these visitors a copy that stores nothing. It leaves out pop-ups with a form and some display rules, so check yours as a visitor who rejects.' : $v['text'], $v['kinds'], $covered );
+				$text    = $covered ? 'Convert Pro Consent Fallback shows these visitors a copy of your modal pop-ups that stores nothing. It leaves out slide-ins, info bars, and pop-ups with a form or some display rules, so check yours as a visitor who rejects.' : $v['text'];
+				foreach ( $covered ? $block : array() as $b ) {
+					if ( false !== strpos( plugins_url( $dir . '/' ), $b ) || false !== strpos( $v['coverNeeds'], $b ) ) {
+						$covered = false;
+						$text    = $v['text'] . ' Convert Pro Consent Fallback is active but can\'t show its copy, because "' . $b . '" also holds back the pop-up styles. Hold back ' . $v['scripts'][0] . ' instead.';
+						break;
+					}
+				}
+				$add( 'hidden', $key, $v['name'], $text, $v['kinds'], $covered );
 			}
 		}
 		if ( ! $known ) {
