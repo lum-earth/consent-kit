@@ -55,12 +55,18 @@ Sites without WordPress follow [Next.js and React](README.md#nextjs-and-react) o
 Open **Settings > Consent Kit** in wp-admin. On a new site it has already checked the homepage and filled everything in.
 
 - **Banner.** Change the message so it names the kinds of cookies the site uses (for example "We use Google Analytics to count visits and affiliate cookies to see which links are used. They are only set if you accept."). Pick the policy page. "Match my site" takes the colours from a block theme.
-- **Trackers.** Leave "Handle trackers automatically" on. Every recognised tracker found on the homepage then waits until Accept, Reject deletes its cookies, and the cookie table lists it. The "Now" list shows the result. Trackers the check cannot see (from step 1, on other pages) go under Advanced > Other hosts.
+- **Trackers.** Leave "Handle trackers automatically" on. Every recognised tracker found on the homepage then waits until Accept, Reject deletes its cookies, and the cookie table lists it. "What visitors who don't accept won't get" shows the result. Trackers the check cannot see (from step 1, on other pages) go under Advanced > Other hosts.
 - **Checks** at the top must show no warnings or errors when you are done, apart from the other banner, which goes in step 6.
 
 Have the settings ready, then do step 6 straight after saving, so visitors never see two banners for long.
 
-**Stop and ask** before the first save, because that puts the banner live.
+**List what will stop working.** Before the banner goes on, write down everything that will stop working for visitors who don't accept, and confirm it with the site owner.
+
+- Start from "What visitors who don't accept won't get" on the settings screen. "They won't see" matters most (pop-ups, forms, chat), because it can cost sales or leads without anyone noticing.
+- Add what the screen cannot know, such as scripts that load only on other pages, tags inside Google Tag Manager, and what a held script it doesn't recognise shows on the page.
+- Ask the owner which of these earn money or bring in leads. For each one, agree either to lose it for these visitors or to show them a version that stores nothing in their browser. Don't let the original through.
+
+**Stop and ask** before the first save, because that puts the banner live. Show the list with the question. Do the same before holding back anything new on a live site.
 
 ### 5. Footer link and cookie table
 
@@ -108,4 +114,5 @@ wp-admin and `configure.py` change the same settings. Always run `python configu
 - **Lost footer link.** On another, a theme edit removed the "Cookie settings" link and nobody noticed. The settings screen now warns when the homepage has none, and step 7 checks it.
 - **Scripts on some pages only.** The plugin's own check reads the homepage only. Audit one page of each kind.
 - **Two banners.** A second banner plugin left active shows a second banner. The checks name any other banner they find.
+- **A pop-up that quietly vanished.** On one site a pop-up plugin was held back until Accept, and its main offer stopped showing to everyone who didn't accept. The site serves that plugin itself, so the homepage check never listed it. Step 4 now lists these before the banner goes live.
 - **Overwritten settings.** A `configure.py --push` from an old file undoes changes made in wp-admin. Pull first.
