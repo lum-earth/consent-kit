@@ -617,6 +617,14 @@ function consent_kit_settings_from_post( $p, $current ) {
 		}
 	}
 
+	if ( isset( $p['site'] ) ) {
+		$site = sanitize_text_field( $p['site'] );
+		if ( '' === $site ) {
+			unset( $cfg['site'] );
+		} else {
+			$cfg['site'] = $site;
+		}
+	}
 	$cfg['maxAgeDays']             = isset( $p['maxAgeDays'] ) ? (int) $p['maxAgeDays'] : $cfg['maxAgeDays'];
 	$cfg['respectGpc']             = ! empty( $p['respectGpc'] );
 	$cfg['zIndex']                 = isset( $p['zIndex'] ) ? (int) $p['zIndex'] : $cfg['zIndex'];
@@ -1101,6 +1109,7 @@ function consent_kit_settings_page() {
 				} else {
 					consent_kit_field( 'Cookie name', 'ck[cookie]', $cfg['cookie'], 'Stores each visitor\'s choice. Lowercase letters, numbers and underscores. It cannot be changed later.' );
 				}
+				consent_kit_field( 'Site', 'ck[site]', (string) ( $cfg['site'] ?? '' ), 'Host name of the site visitors see. Sent with each choice to the log and shown as the provider of the banner cookie in [consent_kit_cookies]. Change it only when this WordPress feeds a site on another host, such as a headless front end. Leave it empty for this site\'s own host.' );
 				consent_kit_field( 'Remember the choice for (days)', 'ck[maxAgeDays]', (string) $cfg['maxAgeDays'], '1 to 395. 180 is common.' );
 				?>
 				<tr><th scope="row">Global Privacy Control</th><td><label><input type="checkbox" name="ck[respectGpc]" value="1" <?php checked( ! empty( $cfg['respectGpc'] ) ); ?>> Treat browsers that send Global Privacy Control as Reject</label></td></tr>
