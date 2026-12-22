@@ -18,45 +18,42 @@ const CONSENT_KIT_PAGE = 'consent-kit';
  * Consent Mode already controls it, and the cookies it usually sets. Durations come from each
  * provider's own documentation; an empty duration means "check the cookie audit".
  *
- * "impact" says what the site owner loses for visitors who don't accept, while the tracker is held
- * back ("impactConsentMode" while it runs under Consent Mode instead). "hides" lists what those
- * visitors stop seeing, by the held script that shows it. Kinds are popup, form and chat.
+ * "impact" names what the site owner may not measure for visitors who don't accept, and "shows" what
+ * those visitors may not see. Both are short pointers for the admin to look into, not a full list.
  */
 function consent_kit_tracker_library() {
 	return array(
 		'google-tag'    => array(
-			'hosts'             => array( 'googletagmanager.com', 'google-analytics.com' ),
-			'name'              => 'Google Analytics or Google Tag Manager',
-			'purpose'           => 'Measures how visitors use the site',
-			'impact'            => "Their visits aren't counted. If you use Tag Manager, nothing it loads runs either.",
-			'impactConsentMode' => "Their visits aren't counted as usual. Google may estimate them if the site has enough traffic.",
-			'consentMode'       => true,
-			'cookies'           => array(
+			'hosts'       => array( 'googletagmanager.com', 'google-analytics.com' ),
+			'name'        => 'Google Analytics or Google Tag Manager',
+			'purpose'     => 'Measures how visitors use the site',
+			'impact'      => 'Visit counts, and tags loaded through Tag Manager',
+			'consentMode' => true,
+			'cookies'     => array(
 				array( '_ga', '2 years' ),
 				array( '_ga_<ID>', '2 years' ),
 			),
 		),
 		'google-ads'    => array(
-			'hosts'             => array( 'googleadservices.com', 'googleads.g.doubleclick.net' ),
-			'name'              => 'Google Ads',
-			'purpose'           => 'Measures which ads lead to visits',
-			'impact'            => "The tag doesn't count conversions from their visits or add them to your website audiences.",
-			'impactConsentMode' => "Conversions from their visits aren't recorded as usual. Google may estimate them.",
-			'consentMode'       => true,
-			'cookies'           => array( array( '_gcl_au', '90 days' ) ),
+			'hosts'       => array( 'googleadservices.com', 'googleads.g.doubleclick.net' ),
+			'name'        => 'Google Ads',
+			'purpose'     => 'Measures which ads lead to visits',
+			'impact'      => 'Ad conversions and audiences',
+			'consentMode' => true,
+			'cookies'     => array( array( '_gcl_au', '90 days' ) ),
 		),
 		'meta'          => array(
 			'hosts'   => array( 'connect.facebook.net' ),
 			'name'    => 'Meta Pixel',
 			'purpose' => 'Measures visits from Facebook and Instagram ads',
-			'impact'  => "The tag doesn't count conversions from their visits or add them to your website audiences.",
+			'impact'  => 'Ad conversions and audiences',
 			'cookies' => array( array( '_fbp', '90 days' ) ),
 		),
 		'clarity'       => array(
 			'hosts'   => array( 'clarity.ms' ),
 			'name'    => 'Microsoft Clarity',
 			'purpose' => 'Records how visitors use pages (heatmaps and session recordings)',
-			'impact'  => "Their visits aren't recorded, so heatmaps and recordings leave them out.",
+			'impact'  => 'Heatmaps and recordings',
 			'cookies' => array(
 				array( '_clck', '1 year' ),
 				array( '_clsk', '1 day' ),
@@ -66,7 +63,7 @@ function consent_kit_tracker_library() {
 			'hosts'   => array( 'hotjar.com' ),
 			'name'    => 'Hotjar',
 			'purpose' => 'Records how visitors use pages (heatmaps and session recordings)',
-			'impact'  => "Their visits aren't recorded, so heatmaps and recordings leave them out.",
+			'impact'  => 'Heatmaps and recordings',
 			'cookies' => array(
 				array( '_hjSessionUser_<ID>', '1 year' ),
 				array( '_hjSession_<ID>', '30 minutes' ),
@@ -76,34 +73,29 @@ function consent_kit_tracker_library() {
 			'hosts'   => array( 'klaviyo.com' ),
 			'name'    => 'Klaviyo',
 			'purpose' => 'Recognises returning visitors for email marketing',
-			'impact'  => "What they look at isn't linked to email profiles.",
-			'hides'   => array(
-				'klaviyo.com' => array(
-					'text'  => "Its sign-up forms and pop-ups don't show.",
-					'kinds' => array( 'form', 'popup' ),
-				),
-			),
+			'impact'  => 'Activity linked to email profiles',
+			'shows'   => 'Sign-up forms and pop-ups',
 			'cookies' => array( array( '__kla_id', '2 years' ) ),
 		),
 		'pinterest'     => array(
 			'hosts'   => array( 'pinimg.com', 'ct.pinterest.com' ),
 			'name'    => 'Pinterest Tag',
 			'purpose' => 'Measures visits from Pinterest',
-			'impact'  => "The tag doesn't count conversions from their visits or add them to your website audiences.",
+			'impact'  => 'Ad conversions and audiences',
 			'cookies' => array( array( '_pin_unauth', '1 year' ) ),
 		),
 		'tiktok'        => array(
 			'hosts'   => array( 'analytics.tiktok.com' ),
 			'name'    => 'TikTok Pixel',
 			'purpose' => 'Measures visits from TikTok ads',
-			'impact'  => "The tag doesn't count conversions from their visits or add them to your website audiences.",
+			'impact'  => 'Ad conversions and audiences',
 			'cookies' => array( array( '_ttp', '13 months' ) ),
 		),
 		'microsoft-ads' => array(
 			'hosts'   => array( 'bat.bing.com' ),
 			'name'    => 'Microsoft Advertising',
 			'purpose' => 'Measures which Bing ads lead to visits',
-			'impact'  => "The tag doesn't count conversions from their visits or add them to your website audiences.",
+			'impact'  => 'Ad conversions and audiences',
 			'cookies' => array(
 				array( '_uetsid', '1 day' ),
 				array( '_uetvid', '13 months' ),
@@ -113,118 +105,94 @@ function consent_kit_tracker_library() {
 			'hosts'   => array( 'snap.licdn.com' ),
 			'name'    => 'LinkedIn Insight Tag',
 			'purpose' => 'Measures visits from LinkedIn ads',
-			'impact'  => "The tag doesn't count conversions from their visits or add them to your website audiences.",
+			'impact'  => 'Ad conversions and audiences',
 			'cookies' => array(),
 		),
 		'x'             => array(
 			'hosts'   => array( 'static.ads-twitter.com' ),
 			'name'    => 'X (Twitter) Pixel',
 			'purpose' => 'Measures visits from X ads',
-			'impact'  => "The tag doesn't count conversions from their visits or add them to your website audiences.",
+			'impact'  => 'Ad conversions and audiences',
 			'cookies' => array(),
 		),
 		'wecantrack'    => array(
 			'hosts'   => array( 'wct-3.com', 'wecantrack.com' ),
 			'name'    => 'WeCanTrack',
 			'purpose' => 'Records which affiliate links visitors use',
-			'impact'  => "Their affiliate clicks aren't linked to pages. The affiliate networks still record the commissions.",
+			'impact'  => 'Which pages affiliate clicks came from',
 			'cookies' => array( array( '_wctrck', '' ) ),
 		),
 		'jetpack-stats' => array(
 			'hosts'   => array( 'stats.wp.com' ),
 			'name'    => 'Jetpack Stats',
 			'purpose' => 'Measures how visitors use the site',
-			'impact'  => "Their visits aren't counted.",
+			'impact'  => 'Visit counts',
 			'cookies' => array(),
 		),
 		'hubspot'       => array(
 			'hosts'   => array( 'js.hs-scripts.com', 'js.hs-analytics.net', 'js.hsforms.net' ),
 			'name'    => 'HubSpot',
 			'purpose' => 'Tracks visits for HubSpot marketing',
-			'impact'  => "Their visits aren't tracked in HubSpot.",
-			'hides'   => array(
-				'js.hsforms.net'    => array(
-					'text'  => "Its forms on your pages don't show, so these visitors can't fill them in.",
-					'kinds' => array( 'form' ),
-				),
-				'js.hs-scripts.com' => array(
-					'text'  => "Its pop-up forms and live chat don't show.",
-					'kinds' => array( 'popup', 'chat' ),
-				),
-			),
+			'impact'  => 'Visits and contact activity',
+			'shows'   => 'Forms, pop-ups and live chat',
 			'cookies' => array(),
 		),
 	);
 }
 
 /**
- * Plugins and widgets that show something to visitors. When one is held back, it disappears for
- * everyone who doesn't accept. Found by plugin folder (a script the site serves itself) or by script
- * host. They are never held back automatically. "scripts" are file names a wp.block entry may use on
- * their own. "coveredBy" is the folder of a plugin that shows those visitors a version that stores
- * nothing, which only works while the "coverNeeds" file is not held back.
+ * Common plugins and widgets that show something to visitors, found by plugin folder (a script the
+ * site serves itself), script name or script host. They are only named in the settings screen, never
+ * held back automatically.
  */
 function consent_kit_visible_plugins() {
-	$popups = "Its pop-ups don't appear.";
-	$chat   = "The chat doesn't appear.";
 	return array(
 		'convert-pro'  => array(
-			'name'       => 'Convert Pro',
-			'folders'    => array( 'convertpro' ),
-			'scripts'    => array( 'cp-popup.min.js', 'cp-popup.js' ),
-			'text'       => $popups,
-			'kinds'      => array( 'popup' ),
-			'coveredBy'  => 'cp-consent-fallback',
-			'coverNeeds' => 'cp-popup.min.css',
+			'name'    => 'Convert Pro',
+			'folders' => array( 'convertpro' ),
+			'script'  => 'cp-popup',
+			'shows'   => 'Pop-ups',
 		),
 		'optinmonster' => array(
 			'name'    => 'OptinMonster',
 			'folders' => array( 'optinmonster' ),
 			'hosts'   => array( 'omappapi.com' ),
-			'text'    => $popups,
-			'kinds'   => array( 'popup' ),
+			'shows'   => 'Pop-ups',
 		),
 		'popup-maker'  => array(
 			'name'    => 'Popup Maker',
 			'folders' => array( 'popup-maker' ),
-			'text'    => $popups,
-			'kinds'   => array( 'popup' ),
+			'shows'   => 'Pop-ups',
 		),
 		'thrive-leads' => array(
 			'name'    => 'Thrive Leads',
 			'folders' => array( 'thrive-leads' ),
-			'text'    => "Its pop-ups and sign-up forms don't appear or don't work.",
-			'kinds'   => array( 'popup', 'form' ),
+			'shows'   => 'Pop-ups and sign-up forms',
 		),
 		'hustle'       => array(
 			'name'    => 'Hustle',
 			'folders' => array( 'wordpress-popup', 'hustle' ),
-			'text'    => $popups,
-			'kinds'   => array( 'popup' ),
+			'shows'   => 'Pop-ups',
 		),
 		'bloom'        => array(
 			'name'    => 'Bloom',
 			'folders' => array( 'bloom' ),
-			'text'    => "Its pop-ups and sign-up forms don't appear or don't work.",
-			'kinds'   => array( 'popup', 'form' ),
+			'shows'   => 'Pop-ups and sign-up forms',
 		),
 		'tidio'        => array(
 			'name'  => 'Tidio',
 			'hosts' => array( 'tidio.co' ),
-			'text'  => $chat,
-			'kinds' => array( 'chat' ),
+			'shows' => 'Chat',
 		),
 		'crisp'        => array(
 			'name'  => 'Crisp',
 			'hosts' => array( 'crisp.chat' ),
-			'text'  => $chat,
-			'kinds' => array( 'chat' ),
+			'shows' => 'Chat',
 		),
 		'intercom'     => array(
 			'name'  => 'Intercom',
 			'hosts' => array( 'intercom.io', 'intercomcdn.com' ),
-			'text'  => $chat,
-			'kinds' => array( 'chat' ),
+			'shows' => 'Chat',
 		),
 	);
 }
@@ -416,28 +384,22 @@ function consent_kit_active_plugin_folders() {
 
 /**
  * Active plugins whose own scripts a wp.block entry holds back, as folder => name. The homepage check
- * leaves the site's own host out, so this is the only place a self-hosted script shows up. An entry
- * matches the way consent_kit_filter_html() matches it, anywhere in the script's address.
+ * leaves the site's own host out, so this is the only place a self-hosted script shows up.
  */
 function consent_kit_held_plugins( $block ) {
-	$out = array();
+	$out     = array();
+	$scripts = array();
+	foreach ( consent_kit_visible_plugins() as $v ) {
+		if ( isset( $v['script'] ) ) {
+			$scripts[ $v['folders'][0] ] = $v['script'];
+		}
+	}
 	foreach ( consent_kit_active_plugin_folders() as $dir => $file ) {
 		if ( dirname( plugin_basename( CONSENT_KIT_FILE ) ) === $dir ) {
 			continue;
 		}
-		$url     = plugins_url( $dir . '/' );
-		$scripts = array();
-		foreach ( consent_kit_visible_plugins() as $v ) {
-			if ( in_array( $dir, $v['folders'] ?? array(), true ) ) {
-				$scripts = $v['scripts'] ?? array();
-			}
-		}
 		foreach ( $block as $b ) {
-			$by_name = false;
-			foreach ( $scripts as $script ) {
-				$by_name = $by_name || false !== strpos( $script, $b ) || false !== strpos( $b, $script );
-			}
-			if ( $by_name || false !== strpos( $url, $b ) || false !== strpos( $b, 'plugins/' . $dir . '/' ) || 0 === strpos( $b, $dir . '/' ) ) {
+			if ( false !== strpos( plugins_url( $dir . '/' ), $b ) || false !== strpos( $b, 'plugins/' . $dir . '/' ) || ( isset( $scripts[ $dir ] ) && false !== strpos( $b, $scripts[ $dir ] ) ) ) {
 				$data        = get_plugins( '/' . $dir );
 				$out[ $dir ] = $data[ basename( $file ) ]['Name'] ?? $dir;
 				break;
@@ -448,9 +410,9 @@ function consent_kit_held_plugins( $block ) {
 }
 
 /**
- * What visitors who don't accept go without, in three lists of rows (name, text, kinds, covered).
- * "hidden" is what they no longer see, "unmeasured" is what the site owner no longer counts, and
- * "unknown" is anything held back that the kit doesn't recognise.
+ * What may be affected for visitors who don't accept, in three lists of name => what. "hidden" is what
+ * they may not see, "unmeasured" is what the site owner may not count, and "unknown" is anything else
+ * held back. A pointer for the admin to look into, so the wording stays general.
  */
 function consent_kit_impact( $cfg, $scan ) {
 	$out   = array(
@@ -459,72 +421,39 @@ function consent_kit_impact( $cfg, $scan ) {
 		'unknown'    => array(),
 	);
 	$block = array_values( array_filter( (array) ( $cfg['wp']['block'] ?? array() ), 'is_string' ) );
-	$add   = function ( $where, $key, $name, $text, $kinds = array(), $covered = false ) use ( &$out ) {
-		$row = $out[ $where ][ $key ] ?? array(
-			'name'    => $name,
-			'text'    => '',
-			'kinds'   => array(),
-			'covered' => $covered,
-		);
-		if ( false === strpos( $row['text'], $text ) ) {
-			$row['text'] = trim( $row['text'] . ' ' . $text );
-		}
-		$row['kinds']          = array_values( array_unique( array_merge( $row['kinds'], $kinds ) ) );
-		$out[ $where ][ $key ] = $row;
-	};
 
-	$folders = consent_kit_active_plugin_folders();
-	$plugins = consent_kit_held_plugins( $block );
-	$visible = consent_kit_visible_plugins();
-	$used    = array(); // Block entries that name a plugin on this site, so they are not listed again as hosts.
-	foreach ( $block as $b ) {
-		if ( consent_kit_held_plugins( array( $b ) ) ) {
-			$used[] = $b;
+	$by_folder = array();
+	foreach ( consent_kit_visible_plugins() as $v ) {
+		$by_folder += array_fill_keys( $v['folders'] ?? array(), $v );
+	}
+	foreach ( consent_kit_held_plugins( $block ) as $dir => $name ) {
+		if ( isset( $by_folder[ $dir ] ) ) {
+			$out['hidden'][ $by_folder[ $dir ]['name'] ] = $by_folder[ $dir ]['shows'];
+		} else {
+			$out['unknown'][ $name ] = 'Plugin on this site';
 		}
 	}
-	foreach ( $plugins as $dir => $name ) {
-		$known = false;
-		foreach ( $visible as $key => $v ) {
-			if ( in_array( $dir, $v['folders'] ?? array(), true ) ) {
-				$known   = true;
-				$covered = isset( $v['coveredBy'], $folders[ $v['coveredBy'] ] );
-				$text    = $covered ? 'Convert Pro Consent Fallback shows these visitors a copy of your modal pop-ups that stores nothing. It leaves out slide-ins, info bars, and pop-ups with a form or some display rules, so check yours as a visitor who rejects.' : $v['text'];
-				foreach ( $covered ? $block : array() as $b ) {
-					if ( false !== strpos( plugins_url( $dir . '/' ), $b ) || false !== strpos( $v['coverNeeds'], $b ) ) {
-						$covered = false;
-						$text    = $v['text'] . ' Convert Pro Consent Fallback is active but can\'t show its copy, because "' . $b . '" also holds back the pop-up styles. Hold back ' . $v['scripts'][0] . ' instead.';
-						break;
-					}
-				}
-				$add( 'hidden', $key, $v['name'], $text, $v['kinds'], $covered );
-			}
-		}
-		if ( ! $known ) {
-			$add( 'unknown', $dir, $name, "This plugin's scripts don't run. Anything they show or do on the page stops." );
-		}
+	if ( isset( $out['hidden']['Convert Pro'], consent_kit_active_plugin_folders()['cp-consent-fallback'] ) ) {
+		$out['hidden']['Convert Pro'] = 'Pop-ups (covered by Convert Pro Consent Fallback, which can show a copy)';
 	}
 
-	foreach ( array_values( array_unique( array_merge( $block, (array) ( $scan['hosts'] ?? array() ) ) ) ) as $h ) {
-		$held = in_array( $h, $block, true );
+	foreach ( array_unique( array_merge( $block, (array) ( $scan['hosts'] ?? array() ) ) ) as $h ) {
+		$held = false;
 		foreach ( $block as $b ) {
 			$held = $held || false !== strpos( $h, $b );
 		}
 		$t = consent_kit_tracker_for_host( $h );
-		if ( $t && $held ) {
-			$add( 'unmeasured', $t['key'], $t['name'], $t['impact'] );
-			foreach ( $t['hides'] ?? array() as $part => $hide ) {
-				if ( false !== strpos( $h, $part ) ) {
-					$add( 'hidden', $t['key'], $t['name'], $hide['text'], $hide['kinds'] );
-				}
+		if ( $t && ( $held || ! empty( $t['consentMode'] ) ) ) {
+			$out['unmeasured'][ $t['name'] ] = $t['impact'];
+			if ( isset( $t['shows'] ) ) {
+				$out['hidden'][ $t['name'] ] = $t['shows'];
 			}
-		} elseif ( $t && ! empty( $t['consentMode'] ) ) {
-			$add( 'unmeasured', $t['key'], $t['name'], $t['impactConsentMode'] );
-		} elseif ( ! $t && $held && ! in_array( $h, $used, true ) ) {
-			$known = consent_kit_visible_plugin_for_host( $h );
-			if ( $known ) {
-				$add( 'hidden', $known['key'], $known['name'], $known['text'], $known['kinds'] );
+		} elseif ( ! $t && $held && ! consent_kit_held_plugins( array( $h ) ) ) {
+			$v = consent_kit_visible_plugin_for_host( $h );
+			if ( $v ) {
+				$out['hidden'][ $v['name'] ] = $v['shows'];
 			} else {
-				$add( 'unknown', $h, $h, "Scripts from here don't run. Anything they show or do on the page stops." );
+				$out['unknown'][ $h ] = 'Not recognised';
 			}
 		}
 	}
@@ -533,10 +462,10 @@ function consent_kit_impact( $cfg, $scan ) {
 
 /** The pop-up tool or chat widget a script host belongs to, or null. */
 function consent_kit_visible_plugin_for_host( $host ) {
-	foreach ( consent_kit_visible_plugins() as $key => $v ) {
+	foreach ( consent_kit_visible_plugins() as $v ) {
 		foreach ( $v['hosts'] ?? array() as $h ) {
 			if ( false !== strpos( $host, $h ) ) {
-				return array_merge( $v, array( 'key' => $key ) );
+				return $v;
 			}
 		}
 	}
@@ -1053,20 +982,15 @@ function consent_kit_status_line( $current, $impact ) {
 		return array( 'warning', 'Paused: deactivate ' . $old . ' first, so visitors do not get two cookie banners.' );
 	}
 	if ( ! $current ) {
-		$status = array( 'info', "Not set up yet. Everything below was filled in from your site. Check the wording and what visitors who don't accept will miss, then save to put the banner live." );
+		$status = array( 'info', "Not set up yet. Everything below was filled in from your site. Check the wording and what visitors who don't accept may miss, then save to put the banner live." );
 	} else {
 		$status = array( 'success', 'The banner is live (policy version ' . (int) $current['version'] . ').' );
 	}
-	$names = array();
-	foreach ( $impact['hidden'] as $row ) {
-		if ( ! $row['covered'] ) {
-			$names[] = $row['name'];
-		}
-	}
+	$names = array_keys( $impact['hidden'] );
 	if ( $names ) {
 		$last       = array_pop( $names );
-		$status[1] .= ' ' . ( $names ? implode( ', ', $names ) . ' and ' . $last . ' stay' : $last . ' stays' ) . " hidden from visitors who don't accept.";
-		$status[2]  = array( '#ck-impact', 'See what they miss' );
+		$status[1] .= ' ' . ( $names ? implode( ', ', $names ) . ' and ' : '' ) . $last . " may not show for visitors who don't accept.";
+		$status[2]  = array( '#ck-impact', 'See what may be affected' );
 	}
 	return $status;
 }
@@ -1098,52 +1022,28 @@ function consent_kit_checks_card( $items, $scan ) {
 	echo '</ul><p class="ck-foot"><a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=consent_kit_rescan' ), 'consent_kit_rescan' ) ) . '">Run checks again</a> <span class="description">Last checked ' . esc_html( isset( $scan['checked_at'] ) ? human_time_diff( (int) $scan['checked_at'] ) . ' ago' : 'never' ) . '. Homepage only. The cookie audit (audit.py in the Consent Kit repository) covers other pages.</span></p></div>';
 }
 
-/** Rows of one part of the "won't get" card. */
-function consent_kit_impact_rows( $rows ) {
-	echo '<ul class="ck-rows">';
-	foreach ( $rows as $row ) {
-		echo '<li' . ( $row['covered'] ? ' class="ck-covered"' : '' ) . '><strong>' . esc_html( $row['name'] ) . '</strong><span>' . ( $row['covered'] ? '<span class="dashicons dashicons-yes-alt" aria-hidden="true"></span> ' : '' ) . esc_html( $row['text'] ) . '</span></li>';
-	}
-	echo '</ul>';
-}
-
-/** What visitors who don't accept go without, next to the Save button that puts the banner live. */
+/** What may be affected for visitors who don't accept, next to the Save button that puts the banner live. */
 function consent_kit_impact_card( $cfg, $impact ) {
-	echo '<div class="ck-card" id="ck-impact"><h3>What visitors who don\'t accept won\'t get</h3><p class="description">This covers everyone who clicks Reject or ignores the banner. It all starts as soon as they accept.</p>';
-
-	$tips    = array(
-		'popup' => 'For pop-ups, show these visitors a version that stores nothing in their browser.',
-		'form'  => "For forms, use one that your own site serves and that doesn't track visitors.",
-		'chat'  => 'For chat, show a link to your contact page, so they can still reach you.',
+	echo '<div class="ck-card" id="ck-impact"><h3>What visitors who don\'t accept may miss</h3>';
+	if ( array_filter( $impact ) ) {
+		echo '<p class="description">These wait until a visitor accepts, so they may not work for anyone who clicks Reject or ignores the banner. Open your site, click Reject and check what matters to you.</p>';
+	} else {
+		echo '<p class="description">Nothing is held back right now.</p>';
+	}
+	$parts = array(
+		'hidden'     => 'They may not see',
+		'unmeasured' => 'You may not measure',
+		'unknown'    => 'Also held back',
 	);
-	$covered = array_filter( $impact['hidden'], fn( $row ) => $row['covered'] );
-	$missing = array_filter( $impact['hidden'], fn( $row ) => ! $row['covered'] );
-	if ( $missing ) {
-		echo '<div class="ck-part ck-part-hidden"><h4>They won\'t see</h4>';
-		consent_kit_impact_rows( $missing );
-		echo '<details><summary>How to keep something in their place</summary><ul class="ul-disc">';
-		foreach ( array_intersect_key( $tips, array_flip( array_merge( ...array_values( array_column( $missing, 'kinds' ) ) ) ) ) as $tip ) {
-			echo '<li>' . esc_html( $tip ) . '</li>';
+	foreach ( $parts as $part => $title ) {
+		if ( ! $impact[ $part ] ) {
+			continue;
 		}
-		echo '</ul><p>Keep the originals held back if they track visitors or set cookies.</p></details></div>';
-	}
-	if ( $covered ) {
-		echo '<div class="ck-part"><h4>Already covered</h4>';
-		consent_kit_impact_rows( $covered );
-		echo '</div>';
-	}
-	if ( $impact['unmeasured'] ) {
-		echo '<div class="ck-part"><h4>You won\'t measure</h4>';
-		consent_kit_impact_rows( $impact['unmeasured'] );
-		echo '</div>';
-	}
-	if ( $impact['unknown'] ) {
-		echo '<div class="ck-part"><h4>Check these yourself</h4>';
-		consent_kit_impact_rows( $impact['unknown'] );
-		echo '</div>';
-	}
-	if ( ! array_filter( $impact ) ) {
-		echo '<p>Nothing is held back right now, so they get the same site as everyone else.</p>';
+		echo '<div class="' . esc_attr( 'ck-part ck-part-' . $part ) . '"><h4>' . esc_html( $title ) . '</h4><ul class="ck-rows">';
+		foreach ( $impact[ $part ] as $name => $what ) {
+			echo '<li><strong>' . esc_html( $name ) . '</strong><span>' . esc_html( $what ) . '</span></li>';
+		}
+		echo '</ul>' . ( 'hidden' === $part ? '<p>To keep one of these for everyone, show these visitors a version that stores nothing in their browser.</p>' : '' ) . '</div>';
 	}
 
 	$signals = array(
@@ -1268,6 +1168,7 @@ function consent_kit_settings_page() {
 		.ck-card summary { cursor: pointer; color: #2271b1; }
 		.ck-card details > ul { margin-top: 10px; }
 		.ck-part-hidden { border-left: 4px solid #dba617; background: #fcf9e8; padding: 12px 16px; }
+		.ck-part > p { margin: 8px 0 0; }
 		.ck-rows, .ck-checks { margin: 0; }
 		.ck-rows li { display: grid; grid-template-columns: 220px 1fr; gap: 2px 16px; margin: 0; padding: 5px 0; }
 		.ck-rows li > * { min-width: 0; overflow-wrap: anywhere; }
@@ -1276,7 +1177,7 @@ function consent_kit_settings_page() {
 		.ck-error .dashicons { color: #d63638; }
 		.ck-warning .dashicons { color: #bd8600; }
 		.ck-info .dashicons { color: #2271b1; }
-		.ck-ok .dashicons, .ck-covered .dashicons { color: #008a20; }
+		.ck-ok .dashicons { color: #008a20; }
 		@media (max-width: 782px) { .ck-rows li { grid-template-columns: 1fr; } }
 	</style>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">

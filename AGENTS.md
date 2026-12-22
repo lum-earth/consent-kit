@@ -55,14 +55,14 @@ Sites without WordPress follow [Next.js and React](README.md#nextjs-and-react) o
 Open **Settings > Consent Kit** in wp-admin. On a new site it has already checked the homepage and filled everything in.
 
 - **Banner.** Change the message so it names the kinds of cookies the site uses (for example "We use Google Analytics to count visits and affiliate cookies to see which links are used. They are only set if you accept."). Pick the policy page. "Match my site" takes the colours from a block theme.
-- **Trackers.** Leave "Handle trackers automatically" on. Every recognised tracker found on the homepage then waits until Accept, Reject deletes its cookies, and the cookie table lists it. "What visitors who don't accept won't get" shows the result. Trackers the check cannot see (from step 1, on other pages) go under Advanced > Other hosts.
+- **Trackers.** Leave "Handle trackers automatically" on. Every recognised tracker found on the homepage then waits until Accept, Reject deletes its cookies, and the cookie table lists it. "What visitors who don't accept may miss" shows the result. Trackers the check cannot see (from step 1, on other pages) go under Advanced > Other hosts.
 - **Checks** at the top must show no warnings or errors when you are done, apart from the other banner, which goes in step 6.
 
 Have the settings ready, then do step 6 straight after saving, so visitors never see two banners for long.
 
 **List what will stop working.** Before the banner goes on, write down everything that will stop working for visitors who don't accept, and confirm it with the site owner.
 
-- Start from "What visitors who don't accept won't get" on the settings screen. "They won't see" matters most (pop-ups, forms, chat), because it can cost sales or leads without anyone noticing.
+- Start from "What visitors who don't accept may miss" on the settings screen. It is a pointer, not a full list, so check the site as a visitor who rejects. "They may not see" matters most (pop-ups, forms, chat), because it can cost sales or leads without anyone noticing.
 - Add what the screen cannot know, such as scripts that load only on other pages, tags inside Google Tag Manager, and what a held script it doesn't recognise shows on the page.
 - Ask the owner which of these earn money or bring in leads. For each one, agree either to lose it for these visitors or to show them a version that stores nothing in their browser. Don't let the original through.
 

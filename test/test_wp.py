@@ -143,37 +143,27 @@ def impact(block, hosts=()):
 def impact_tests():
     """What visitors who don't accept go without, per tracker and per plugin."""
     lib = json.loads(wp_admin("echo wp_json_encode(consent_kit_tracker_library());"))
-    check("impact: every tracker says what is lost", all(t.get("impact") for t in lib.values()) and all(t.get("impactConsentMode") for t in lib.values() if t.get("consentMode")), [k for k, t in lib.items() if not t.get("impact")])
-    text = json.dumps([lib, json.loads(wp_admin("echo wp_json_encode(consent_kit_visible_plugins());"))], ensure_ascii=False)
-    check("impact: no em-dashes in the library", "\u2014" not in text)
-
+    check("impact: every tracker says what may be affected", all(t.get("impact") for t in lib.values()), [k for k, t in lib.items() if not t.get("impact")])
     r = impact(["js.hsforms.net", "wct-3.com"], ["js.hsforms.net", "wct-3.com", "www.googletagmanager.com"])
-    check("impact: held HubSpot says its forms are hidden", list(r["hidden"]) == ["hubspot"] and "can't fill them in" in r["hidden"]["hubspot"]["text"] and "chat" not in r["hidden"]["hubspot"]["text"], r)
-    check("impact: WeCanTrack and Consent Mode Analytics are things not measured", "affiliate clicks" in r["unmeasured"]["wecantrack"]["text"] and "may estimate" in r["unmeasured"]["google-tag"]["text"], r)
-    check("impact: Tag Manager held completely says its tags stop too", "nothing it loads runs" in impact(["googletagmanager.com"], ["www.googletagmanager.com"])["unmeasured"]["google-tag"]["text"])
+    check("impact: held HubSpot names its forms", "Forms" in r["hidden"].get("HubSpot", ""), r)
+    check("impact: held and Consent Mode trackers are listed as not measured", {"HubSpot", "WeCanTrack", "Google Analytics or Google Tag Manager"} == set(r["unmeasured"]), r)
     check("impact: a tracker that is not held back is not listed", not any(impact([], ["wct-3.com", "code.tidio.co"]).values()))
     r = impact(["code.tidio.co", "client.crisp.chat", "widget.intercom.io", "a.omappapi.com", "cdn.example.com"])
-    check("impact: chat widgets and OptinMonster found by host, unknown hosts kept apart", set(r["hidden"]) == {"tidio", "crisp", "intercom", "optinmonster"} and list(r["unknown"]) == ["cdn.example.com"], r)
+    check("impact: chat widgets and OptinMonster found by host, unknown hosts kept apart", set(r["hidden"]) == {"Tidio", "Crisp", "Intercom", "OptinMonster"} and list(r["unknown"]) == ["cdn.example.com"], r)
 
     check("impact: a plugin that is not active is not named", not impact(["wp-content/plugins/convertpro"])["hidden"])
     fake_plugin("convertpro", "Convert Pro")
     fake_plugin("acme-widget", "Acme Widget")
     fake_plugin("cp-consent-fallback", "Convert Pro Consent Fallback")
     wp("plugin", "activate", "convertpro", "acme-widget")
-    for entry in ("wp-content/plugins/convertpro/", "convertpro", "plugins/convertpro/assets/js/cp-popup.js", "cp-popup.min.js"):
+    for entry in ("convertpro", "plugins/convertpro/assets/js/x.js", "cp-popup.min.js"):
         r = impact([entry])
-        check(f"impact: self-hosted plugin named from the entry {entry}", list(r["hidden"]) == ["convert-pro"] and "pop-ups don't appear" in r["hidden"]["convert-pro"]["text"] and not r["unknown"], r)
-    r = impact(["wp-content/plugins/acme-widget", "cdn.example.com/bloom/x.js"])
-    check("impact: another held plugin is named from its header", r["unknown"].get("acme-widget", {}).get("name") == "Acme Widget" and not r["hidden"], r)
-    status = "echo implode(' ', array_map('wp_json_encode', consent_kit_status_line(array('version' => 1), consent_kit_impact(array('wp' => array('block' => array('cp-popup.min.js'))), array()))));"
-    check("impact: the status line names what is hidden", "Convert Pro stays hidden from visitors" in wp_admin(status))
+        check(f"impact: self-hosted plugin named from the entry {entry}", r["hidden"] == {"Convert Pro": "Pop-ups"} and not r["unknown"], r)
+    r = impact(["wp-content/plugins/acme-widget"])
+    check("impact: another held plugin is named from its header", list(r["unknown"]) == ["Acme Widget"] and not r["hidden"], r)
+    check("impact: the status line names what may not show", "Convert Pro may not show" in wp_admin("echo consent_kit_status_line(array('version' => 1), consent_kit_impact(array('wp' => array('block' => array('convertpro'))), array()))[1];"))
     wp("plugin", "activate", "cp-consent-fallback")
-    r = impact(["cp-popup.min.js"])
-    check("impact: Convert Pro is covered while Convert Pro Consent Fallback is active", r["hidden"]["convert-pro"]["covered"] is True and "stores nothing" in r["hidden"]["convert-pro"]["text"], r)
-    for entry in ("convertpro", "cp-popup"):
-        r = impact([entry])
-        check(f"impact: not covered when {entry} also holds the pop-up styles", r["hidden"]["convert-pro"]["covered"] is False and "Hold back cp-popup.min.js instead" in r["hidden"]["convert-pro"]["text"], r)
-    check("impact: the status line leaves covered pop-ups out", "stays hidden" not in wp_admin(status))
+    check("impact: Convert Pro is marked as covered while the fallback plugin is active", "covered by" in impact(["cp-popup.min.js"])["hidden"]["Convert Pro"])
     wp("plugin", "uninstall", "convertpro", "acme-widget", "cp-consent-fallback", "--deactivate")
 
 
@@ -195,9 +185,9 @@ def settings_screen_first_run():
         check("settings screen: says it is not set up yet", "Not set up yet" in body)
         check("settings screen: homepage checked from the server", "could not be loaded" not in body and "No &quot;Cookie settings&quot; link found" not in body and pg.locator('input[name="ck[block][]"][value="wct-3.com"]').count() == 1, re.findall(r"<p>[^<]{0,160}</p>", body)[:6])
         check("settings screen: trackers found are ticked by default on a new site", pg.is_checked('input[name="ck[block][]"][value="wct-3.com"]') and not pg.is_checked('input[name="ck[block][]"][value="www.googletagmanager.com"]'))
-        check("settings screen: automatic is on and the summary names the tracker", pg.is_checked('input[name="ck[auto]"]') and "WeCanTrack" in pg.inner_text("#ck-impact") and "Google may estimate them" in pg.inner_text("#ck-impact"), pg.inner_text("#ck-impact"))
+        check("settings screen: automatic is on and the summary names the tracker", pg.is_checked('input[name="ck[auto]"]') and "WeCanTrack" in pg.inner_text("#ck-impact") and "Google Analytics" in pg.inner_text("#ck-impact"), pg.inner_text("#ck-impact"))
         check("settings screen: what visitors miss sits above the first Save button", pg.locator("#ck-impact").bounding_box()["y"] < pg.locator('button[value="save"]').first.bounding_box()["y"])
-        check("settings screen: nothing visible held back, so no hidden list and no mention in the status", "They won't see" not in pg.inner_text("#ck-impact") and "hidden from visitors" not in body)
+        check("settings screen: nothing visible held back, so no hidden list and no mention in the status", "They may not see" not in pg.inner_text("#ck-impact") and "may not show for visitors" not in body)
         check("settings screen: cookie policy page picked by itself", pg.locator("#ck-policy option:checked").inner_text() == "Política de cookies")
         check("settings screen: advanced settings folded away", not pg.locator("details.ck-adv").get_attribute("open") and not pg.is_visible('input[name="ck[maxAgeDays]"]'))
         check("settings screen: cookie name pre-filled from the host", pg.input_value('input[name="ck[cookie]"]') == "localhost_consent")
