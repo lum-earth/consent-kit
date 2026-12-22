@@ -10,6 +10,7 @@ held-back external script, and captures what the banner sends to the log endpoin
 import json
 import re
 import sys
+import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -23,6 +24,11 @@ results = []
 def check(name, cond, detail=""):
     results.append((name, bool(cond)))
     print(("PASS " if cond else "FAIL ") + name + ("" if cond else f"  [{detail}]"))
+
+
+def days_left(ctx, name):
+    exp = next((c["expires"] for c in ctx.cookies() if c["name"] == name), 0)
+    return round((exp - time.time()) / 86400, 2)
 
 
 def page_html(cfg, lang, version=None):
@@ -83,6 +89,7 @@ def run(site, browser):
         m = re.fullmatch(r"granted\.([a-f0-9]{20})\.(\d+)", val)
         check(f"{tag} accept: banner closed", not pg.is_visible("#consent-kit"))
         check(f"{tag} accept: choice stored as granted.<id>.<version>", m and int(m.group(2)) == cfg["version"], val)
+        check(f"{tag} accept: choice kept for maxAgeDays", abs(days_left(ctx, name) - cfg["maxAgeDays"]) < 0.01, days_left(ctx, name))
         upd = pg.evaluate("dataLayer.filter(a => a[0]==='consent' && a[1]==='update').map(a => a[2])")
         check(f"{tag} accept: Consent Mode update grants only the configured signals", upd and upd[-1] == {s: "granted" for s in cfg["grant"]}, upd)
         check(f"{tag} accept: held inline and external scripts ran once", pg.evaluate("window.__heldInline") == 1 and pg.evaluate("window.__heldSrc") == 1)
@@ -131,9 +138,10 @@ def run(site, browser):
         ctx.close()
 
         # Global Privacy Control: with no choice yet it counts as Reject (no banner, nothing stored or logged).
+        # Run without maxAgeDays, to check the default lifetime as well.
         g = browser.new_context(viewport={"width": width, "height": 800})
         g.add_init_script("Object.defineProperty(navigator, 'globalPrivacyControl', {get: () => true});")
-        state["html"] = page_html(cfg, lang)
+        state["html"] = page_html({k: v for k, v in cfg.items() if k != "maxAgeDays"}, lang)
         g.route(url, lambda r: r.fulfill(status=200, content_type="text/html", body=state["html"]))
         g.route(f"https://{host}/__held.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body="window.__heldSrc = 1;"))
         logged = []
@@ -145,6 +153,7 @@ def run(site, browser):
               and name not in {c["name"] for c in g.cookies()} and not logged)
         gp.click("#reopen"); gp.wait_for_timeout(200); gp.click("#ck-accept"); gp.wait_for_timeout(400)
         check(f"{tag} GPC: visitor can still open settings and accept", gp.evaluate("ConsentKit.get()") == "granted" and gp.evaluate("window.__heldInline") == 1)
+        check(f"{tag} no maxAgeDays: choice kept for the default 180 days", abs(days_left(g, name) - 180) < 0.01, days_left(g, name))
         g.close()
 
 
