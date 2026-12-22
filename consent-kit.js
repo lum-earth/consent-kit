@@ -157,6 +157,8 @@
 	}
 
 	function build() {
+		// Cloudflare Rocket Loader fires DOMContentLoaded a second time. Not { once: true }: Rocket Loader can use up such a listener without running it.
+		if (box) { return; }
 		var t = (cfg.texts || {})[lang] || FALLBACK;
 		var links = cfg.links || {};
 		var href = links[lang] || links[cfg.defaultLang] || links[Object.keys(links)[0]];

@@ -133,6 +133,7 @@ Put both tags first in `<head>`, before any tracker, with the version pinned:
 <script>window.ConsentKitConfig = { /* settings, see below */ };</script>
 <script src="https://cdn.jsdelivr.net/gh/lum-earth/consent-kit@v1.2.2/consent-kit.js"></script>
 ```
+If the site uses Cloudflare Rocket Loader, add `data-cfasync="false"` to both tags, before `src`. Otherwise Rocket Loader delays them, and the Google tag can load before the Consent Mode default is set. The WordPress plugin and `<ConsentKitScript>` already do this.
 
 ### Make trackers wait
 Change each optional script's type, and the kit runs it after Accept:

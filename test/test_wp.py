@@ -338,6 +338,7 @@ def tests():
     head = html.split("</head>")[0]
     i_ck, i_gtag = head.find('id="consent-kit-js"'), head.find("googletagmanager.com/gtag/js")
     check("head: consent default printed before the Google tag", 0 <= i_ck < i_gtag, (i_ck, i_gtag))
+    check("head: Cloudflare Rocket Loader is told to leave the banner script alone", '<script id="consent-kit-js" data-cfasync="false">' in head, re.findall(r"<script[^>]*consent-kit-js[^>]*>", head))
     cfg = json.loads(re.search(r"window\.ConsentKitConfig = (\{.*?\});\n", html).group(1))
     check("head: browser config has no wp block", "wp" not in cfg, list(cfg))
     check("head: policy link resolves to the cookie page", list(cfg["links"].values()) == [f"{BASE}/politica-de-cookies/"], cfg["links"])
@@ -346,6 +347,7 @@ def tests():
     check("buffer: WeCanTrack preload and dns-prefetch removed", "wct-3.com/wct.js?type=session\" as=\"script\"" not in html and "//wct-3.com\">" not in html)
     check("buffer: unrelated preload kept", "block-library/style.min.css" in html)
     check("buffer: module script held back and keeps its type", '<script type="text/plain" data-consent="granted" data-type="module" src="https://wct-3.com/module.js">' in html, re.findall(r"<script[^>]*module[^>]*>", html))
+    check("buffer: a script tag that names consent-kit is never held back", '<script data-runs-with="consent-kit">window.__runsWith = "wct-3.com";</script>' in html, re.findall(r"<script[^>]*runs-with[^>]*>", html))
     check("buffer: JSON-LD left alone", '<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","url":"https://wct-3.com/not-a-script"}</script>' in html)
     check("buffer: Google tag and other scripts untouched", '<script async src="https://www.googletagmanager.com/gtag/js?id=G-TEST" id="google_gtagjs-js"></script>' in html and "<script>window.__untouched = 1;</script>" in html)
 
