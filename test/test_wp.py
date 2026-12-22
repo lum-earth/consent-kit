@@ -148,6 +148,14 @@ def impact_tests():
     check("impact: held HubSpot names its forms", "Forms" in r["hidden"].get("HubSpot", ""), r)
     check("impact: held and Consent Mode trackers are listed as not measured", {"HubSpot", "WeCanTrack", "Google Analytics or Google Tag Manager"} == set(r["unmeasured"]), r)
     check("impact: a tracker that is not held back is not listed", not any(impact([], ["wct-3.com", "code.tidio.co"]).values()))
+
+    # EU-hosted HubSpot accounts embed their scripts from js-eu1 hosts.
+    eu = ["js-eu1.hs-analytics.net", "js-eu1.hs-scripts.com", "js-eu1.hsforms.net"]
+    embeds = "".join(f'<script src="//{h}/1.js"></script>' for h in eu)
+    cfg = json.loads(wp_admin("echo wp_json_encode(consent_kit_auto_apply(array('wp' => array(), 'grant' => array()), consent_kit_scan_html('" + embeds + "', 'localhost')));"))
+    check("automatic: EU HubSpot scripts are held back", cfg["wp"]["block"] == eu, cfg["wp"]["block"])
+    r = impact(["js-eu1.hsforms.net"])
+    check("impact: held EU HubSpot names its forms", "Forms" in r["hidden"].get("HubSpot", "") and not r["unknown"], r)
     r = impact(["code.tidio.co", "client.crisp.chat", "widget.intercom.io", "a.omappapi.com", "cdn.example.com"])
     check("impact: chat widgets and OptinMonster found by host, unknown hosts kept apart", set(r["hidden"]) == {"Tidio", "Crisp", "Intercom", "OptinMonster"} and list(r["unknown"]) == ["cdn.example.com"], r)
 

@@ -130,7 +130,7 @@ function consent_kit_tracker_library() {
 			'cookies' => array(),
 		),
 		'hubspot'       => array(
-			'hosts'   => array( 'js.hs-scripts.com', 'js.hs-analytics.net', 'js.hsforms.net' ),
+			'hosts'   => array( 'hs-scripts.com', 'hs-analytics.net', 'hsforms.net' ), // EU accounts use js-eu1 subdomains.
 			'name'    => 'HubSpot',
 			'purpose' => 'Tracks visits for HubSpot marketing',
 			'impact'  => 'Visits and contact activity',
