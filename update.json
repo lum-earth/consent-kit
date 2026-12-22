@@ -1,6 +1,6 @@
 {
-  "version": "1.2.1",
-  "package": "https://github.com/lum-earth/consent-kit/releases/download/v1.2.1/consent-kit-1.2.1.zip",
+  "version": "1.2.2",
+  "package": "https://github.com/lum-earth/consent-kit/releases/download/v1.2.2/consent-kit-1.2.2.zip",
   "url": "https://github.com/lum-earth/consent-kit",
   "requires": "6.5",
   "requires_php": "7.4",
