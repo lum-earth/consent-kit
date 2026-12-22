@@ -93,7 +93,7 @@ def run(site, browser):
         upd = pg.evaluate("dataLayer.filter(a => a[0]==='consent' && a[1]==='update').map(a => a[2])")
         check(f"{tag} accept: Consent Mode update grants only the configured signals", upd and upd[-1] == {s: "granted" for s in cfg["grant"]}, upd)
         check(f"{tag} accept: held inline and external scripts ran once", pg.evaluate("window.__heldInline") == 1 and pg.evaluate("window.__heldSrc") == 1)
-        check(f"{tag} accept: logged with the same id", beacons and beacons[-1]["id"] == (m.group(1) if m else None) and beacons[-1]["choice"] == "granted" and beacons[-1]["version"] == cfg["version"] and beacons[-1]["site"] == host, beacons)
+        check(f"{tag} accept: logged with the same id", beacons and beacons[-1]["id"] == (m.group(1) if m else None) and beacons[-1]["choice"] == "granted" and beacons[-1]["version"] == cfg["version"] and beacons[-1]["site"] == host and beacons[-1].get("path") == "/__ck_test", beacons)
         check(f"{tag} accept: event and callback fired", pg.evaluate("__ev") == ["cb:granted", "granted"], pg.evaluate("__ev"))
         if hides:
             check(f"{tag} accept: ads bar back", pg.is_visible("#qc-ads-bar"))
@@ -138,14 +138,15 @@ def run(site, browser):
         ctx.close()
 
         # Global Privacy Control: with no choice yet it counts as Reject (no banner, nothing stored or logged).
-        # Run without maxAgeDays, to check the default lifetime as well.
+        # Run without maxAgeDays, to check the default lifetime as well, and with logPath off,
+        # to check the path is then left out of the log.
         g = browser.new_context(viewport={"width": width, "height": 800})
         g.add_init_script("Object.defineProperty(navigator, 'globalPrivacyControl', {get: () => true});")
-        state["html"] = page_html({k: v for k, v in cfg.items() if k != "maxAgeDays"}, lang)
+        state["html"] = page_html({**{k: v for k, v in cfg.items() if k != "maxAgeDays"}, "logPath": False}, lang)
         g.route(url, lambda r: r.fulfill(status=200, content_type="text/html", body=state["html"]))
         g.route(f"https://{host}/__held.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body="window.__heldSrc = 1;"))
         logged = []
-        g.route(f"https://{host}/wp-json/consent-kit/v1/log", lambda r: (logged.append(1), r.fulfill(status=201, body="{}")))
+        g.route(f"https://{host}/wp-json/consent-kit/v1/log", lambda r: (logged.append(json.loads(r.request.post_data)), r.fulfill(status=201, body="{}")))
         gp = g.new_page(); gp.goto(url); gp.wait_for_timeout(600)
         gd = gp.evaluate("Array.from(dataLayer.find(a => a[0]==='consent' && a[1]==='default'))[2]")
         check(f"{tag} GPC: no banner, analytics denied, held scripts inert, nothing stored or logged",
@@ -154,6 +155,7 @@ def run(site, browser):
         gp.click("#reopen"); gp.wait_for_timeout(200); gp.click("#ck-accept"); gp.wait_for_timeout(400)
         check(f"{tag} GPC: visitor can still open settings and accept", gp.evaluate("ConsentKit.get()") == "granted" and gp.evaluate("window.__heldInline") == 1)
         check(f"{tag} no maxAgeDays: choice kept for the default 180 days", abs(days_left(g, name) - 180) < 0.01, days_left(g, name))
+        check(f"{tag} logPath off: choice logged without the page path", logged and "path" not in logged[-1] and logged[-1]["choice"] == "granted", logged[-1:])
         g.close()
 
 

@@ -63,6 +63,7 @@
     },
     "zIndex": { "type": "integer", "default": 99999 },
     "respectGpc": { "type": "boolean", "default": true, "description": "Treat the Global Privacy Control signal as Reject when there is no choice yet (no banner, nothing stored). Never read as Accept." },
+    "logPath": { "type": "boolean", "default": true, "description": "Send the page path with each choice to the log. Default true." },
     "hideWhileOpen": {
       "type": "array",
       "items": { "type": "string", "pattern": "^[#.\\w\\s\\[\\]=\"'*^$|~:>+-]{1,120}$" }

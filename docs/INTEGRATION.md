@@ -28,6 +28,8 @@ After each choice the script sends a `POST` with a `text/plain` body to `logEndp
 {"id": "3f9c0a1b2c3d4e5f6a7b", "choice": "granted", "version": 1, "lang": "en", "site": "example.com", "path": "/pricing/"}
 ```
 
+With `logPath: false` the `path` field is left out, for sites whose paths can carry codes or user IDs.
+
 The WordPress plugin's endpoint is `/wp-json/consent-kit/v1/log`. To write your own, it should do the following.
 
 - Accept requests only from your own origins (check the `Origin` header), and limit requests per client.
