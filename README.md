@@ -38,7 +38,7 @@ A cookie banner for any website. It asks visitors before any tracking starts, ho
 ### The settings screen
 Settings > Consent Kit has three tabs.
 
-- **Settings.** The banner's wording, policy page and main colours, and the trackers. With "Handle trackers automatically" on (the default for new sites), every recognised tracker found on the homepage is held back until Accept each time you save or run the checks, Accept allows analytics (and the advertising signals if Google Ads is on the site), Reject deletes their cookies, and the cookie table gets a row for each. Trackers are only ever added, never removed, because the check sees the homepage only. Everything else (trackers one by one, the cookie table, languages, more colours, the consent log, the cookie name) is under Advanced. Checks at the top warn about trackers that run before a choice, other banners, ads, policies hosted elsewhere, a missing policy page or cookie table, and a missing "Cookie settings" link.
+- **Settings.** The banner's wording, policy page and main colours, and the trackers. With "Handle trackers automatically" on (the default for new sites), every recognised tracker found on the homepage is held back until Accept each time you save or run the checks, Accept allows analytics (and the advertising signals if Google Ads is on the site), Reject deletes their cookies, and the cookie table gets a row for each. Trackers are only ever added, never removed, because the check sees the homepage only. Everything else (trackers one by one, the cookie table, languages, more colours, the consent log, the cookie name) is under Advanced. Next to Save, "What visitors who don't accept may miss" names the pop-ups, forms, chat and measurement that may be affected, as a starting point for your own check. It also names plugins whose own scripts are held back through `wp.block`, which the homepage check leaves out. Checks at the top warn about trackers that run before a choice, other banners, ads, policies hosted elsewhere, a missing policy page or cookie table, and a missing "Cookie settings" link.
 - **Consent log.** The last 30 days with the acceptance rate, a lookup by consent ID, and CSV export.
 - **Banner versions.** What the banner said for each policy version, so a consent ID in the log can be matched to the wording that visitor saw.
 
@@ -70,7 +70,7 @@ python configure.py <name> --pull                        # copy the live setting
 
 ### Install
 ```bash
-npm install https://codeload.github.com/lum-earth/consent-kit/tar.gz/refs/tags/v1.2.1
+npm install https://codeload.github.com/lum-earth/consent-kit/tar.gz/refs/tags/v1.2.2
 ```
 Use the release tarball URL. npm saves a `github:` address as `git+ssh` in the lockfile, which fails in CI and Docker builds that have no SSH key.
 
@@ -131,7 +131,7 @@ A link to `#cookie-settings` reopens the banner, or call `openConsentSettings()`
 Put both tags first in `<head>`, before any tracker, with the version pinned:
 ```html
 <script>window.ConsentKitConfig = { /* settings, see below */ };</script>
-<script src="https://cdn.jsdelivr.net/gh/lum-earth/consent-kit@v1.2.1/consent-kit.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/lum-earth/consent-kit@v1.2.2/consent-kit.js"></script>
 ```
 
 ### Make trackers wait
