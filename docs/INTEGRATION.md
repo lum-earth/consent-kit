@@ -18,6 +18,7 @@ How to install Consent Kit on each stack is in the [README](../README.md#choose-
 - **Held scripts.** On Accept, and on every later page view after Accept, it runs every `<script type="text/plain" data-consent="granted">`, keeping its attributes, `src` and `data-type` (for modules).
 - **Reject.** It deletes the cookies whose names start with an entry in `clearCookies`.
 - **Global Privacy Control.** With `respectGpc` on and no choice yet, `navigator.globalPrivacyControl === true` keeps the banner closed and nothing is stored or logged. The visitor can still open the settings and accept.
+- **Overlay.** With `overlay` on, `#consent-kit-layer` covers the page while the banner is open, the banner gets `aria-modal="true"` and the focus, and `<html>` gets a class that locks the scroll. All of it is undone after the choice. It stays off on the page `links` points to. Nothing on the page is removed or hidden from crawlers.
 - **Page API.** `window.ConsentKit.get()` returns `"granted"`, `"denied"` or `null`. `ConsentKit.open()` reopens the banner and `ConsentKit.on(fn)` runs after each choice. The `consentkit:change` event on `document` carries `detail.choice`.
 
 ## Log endpoint

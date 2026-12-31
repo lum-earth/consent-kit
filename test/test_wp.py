@@ -253,6 +253,31 @@ def settings_screen_first_run():
         pg.wait_for_load_state()
         check("site: left empty, falls back to this site's host", json.loads(wp("option", "get", "consent_kit_config", "--format=json"))["site"] == "localhost")
 
+        # Position and overlay.
+        stored = lambda: json.loads(wp("option", "get", "consent_kit_config", "--format=json"))
+        cfg = stored()
+        check("layout: the form shows the default, and saving it stores nothing", pg.input_value("#ck-position") == "bottom" and not pg.is_checked('input[name="ck[overlay]"]') and "position" not in cfg and "overlay" not in cfg, cfg)
+        pg.select_option("#ck-position", "center")
+        pg.check('input[name="ck[overlay]"]')
+        save.click()
+        pg.wait_for_load_state()
+        cfg = stored()
+        check("layout: position and overlay saved in wp-admin and shown again", cfg.get("position") == "center" and cfg.get("overlay") is True and pg.input_value("#ck-position") == "center" and pg.is_checked('input[name="ck[overlay]"]'), cfg)
+        pg.screenshot(path=str(ROOT / "test" / "shots" / "settings-layout.png"), full_page=True)
+        for path, blocked in (("/", True), ("/politica-de-cookies/", False)):
+            visitor = b.new_page(viewport={"width": 1280, "height": 800})
+            visitor.goto(BASE + path)
+            check(f"layout: visitor on {path} gets the card in the middle, overlay {'on' if blocked else 'off so the policy can be read'}",
+                  visitor.is_visible("#consent-kit") and visitor.is_visible("#consent-kit-layer") == blocked
+                  and visitor.evaluate("(() => { const r = document.getElementById('consent-kit').getBoundingClientRect(); return Math.abs(r.top + r.bottom - innerHeight) <= 2 && r.width === 440; })()"))
+            visitor.close()
+        # A form changed by hand: values that do not exist fall back to the defaults, and the rest is saved.
+        pg.evaluate("document.querySelector('#ck-position option:checked').value = 'middle\"><script>'; document.querySelector('input[name=\"ck[overlay]\"]').value = 'maybe'")
+        save.click()
+        pg.wait_for_load_state()
+        cfg = stored()
+        check("layout: bad values from the form fall back to the defaults", "Settings saved." in pg.content() and cfg.get("position") == "bottom" and cfg.get("overlay") is False, cfg)
+
         pg.click("details.ck-adv > summary")
         pg.fill('input[name="ck[maxAgeDays]"]', "999")
         save.click()
@@ -340,6 +365,23 @@ def tests():
     check("settings screen: saving unchanged settings changes nothing", json.loads(before) == json.loads(after), (before, after))
     rc, out = configure(env, "quecafe", "--diff")
     check("settings screen: configure.py still sees no differences", rc == 0 and "no differences" in out, out)
+
+    # Position and overlay through configure.py and the config API.
+    rc, out = configure(env, "quecafe", "--set", "position=bottom-right", "--set", "overlay=true")
+    html = get("/")
+    check("configure.py: position and overlay are live", rc == 0 and '"position":"bottom-right"' in html and '"overlay":true' in html, out)
+    rc, out = configure(env, "quecafe", "--diff")
+    check("configure.py: no differences after setting them", rc == 0 and "no differences" in out, out)
+    rc, out = configure(env, "quecafe", "--set", "position=middle", "--set", "overlay=yes")
+    check("configure.py: a wrong position or overlay is refused before the push", rc != 0 and "position must be one of bottom, top" in out and "overlay must be true or false" in out and '"position":"bottom-right"' in get("/"), out)
+    for bad in ({"position": "middle", "overlay": "yes"}, {"position": ["top"], "overlay": 1}):
+        code, body = request("/wp-json/consent-kit/v1/config", json.dumps({**qc, **bad}), method="PUT", auth=f"ckadmin:{admin_pw}", ctype="application/json")
+        cfg = json.loads(wp("option", "get", "consent_kit_config", "--format=json"))
+        check(f"config API: {bad} falls back to the defaults", code == 200 and cfg["position"] == "bottom" and cfg["overlay"] is False, (code, body))
+    shutil.copy(ROOT / "sites" / "quecafe.json", tmp / "quecafe.json")
+    configure(env, "quecafe", "--push")
+    cfg = json.loads(wp("option", "get", "consent_kit_config", "--format=json"))
+    check("config API: left out when not set, so older settings files still match", "position" not in cfg and "overlay" not in cfg, list(cfg))
     shutil.rmtree(tmp, ignore_errors=True)
 
     html = get("/")

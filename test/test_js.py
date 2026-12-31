@@ -6,6 +6,7 @@ held-back external script, and captures what the banner sends to the log endpoin
 
     python test/test_js.py            # all sites
     python test/test_js.py quecafe    # one site
+    python test/test_js.py layouts    # only the banner positions and the overlay
 """
 import json
 import re
@@ -178,12 +179,209 @@ def run(site, browser):
         rl.close()
 
 
+HOST = "https://layout-test.example"
+POSITIONS = ("bottom", "top", "center", "bottom-left", "bottom-right")
+RECT = "s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }"
+# Both buttons whole on the screen, on one line, same height and same computed style.
+BUTTONS = """() => {
+    const [a, b] = ['#ck-reject', '#ck-accept'].map(s => document.querySelector(s));
+    const [r, q] = [a, b].map(e => e.getBoundingClientRect());
+    const seen = [a, b].every((e, i) => { const k = [r, q][i]; return k.left >= 0 && k.top >= 0 && k.right <= innerWidth && k.bottom <= innerHeight && document.elementFromPoint(k.left + k.width / 2, k.top + k.height / 2) === e; });
+    const style = e => { const c = getComputedStyle(e); return ['color', 'backgroundColor', 'borderTopColor', 'borderTopWidth', 'fontSize', 'fontWeight', 'paddingLeft', 'borderRadius', 'opacity', 'outlineStyle'].map(k => c[k]).join(); };
+    return seen && Math.abs(r.top - q.top) < 1 && Math.abs(r.height - q.height) < 1 && style(a) === style(b);
+}"""
+
+
+def layout_page(css="", **cfg):
+    """A long page with things to click, and a sticky bottom bar. With the overlay the bar has the highest z-index there is."""
+    c = {"cookie": "ck_layout", "version": 1, "logEndpoint": HOST + "/log", "links": {"en": "/policy/"},
+         "texts": {"en": {"message": "We use analytics and affiliate cookies. They are only set if you accept.", "accept": "Accept", "reject": "Reject", "link": "Cookie policy", "label": "Cookie consent"}}, **cfg}
+    return (f"<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><style>body{{margin:0;font-family:sans-serif}}{css}</style>"
+            f"<script>window.__clicks = 0; window.ConsentKitConfig={json.dumps(c)};\n{JS}</script></head><body><h1>Title</h1>"
+            "<button id=page-button onclick='__clicks++'>Page button</button> <input id=page-input>" + "<p>Text of the page.</p>" * 80 +
+            "<a href='#cookie-settings' id=reopen>Cookie settings</a>"
+            f"<div id=sticky onclick='__clicks++' style='position:fixed;left:0;right:0;bottom:0;height:50px;z-index:{2147483647 if cfg.get('overlay') is True else 1000};background:#fd0'>Sticky bar</div></body></html>")
+
+
+def expected(pos, w, h, box):
+    """Where the box must sit: [left, top, right, bottom], with its own height."""
+    phone = w <= 600
+    height = box[3] - box[1]
+    width = min(w - 32, {"center": 440, "bottom-left": 360, "bottom-right": 360}.get(pos, 720))
+    if phone and pos.startswith("bottom-"):
+        width = w - 32
+    left = {"bottom-left": 16, "bottom-right": w - 16 - width}.get(pos, (w - width) / 2)
+    top = {"top": 16, "center": (h - height) / 2}.get(pos, h - 16 - height)
+    return [left, top, left + width, top + height]
+
+
+def near(a, b):
+    return all(abs(x - y) <= 1 for x, y in zip(a, b))
+
+
+def layouts(browser):
+    for width, height in ((1366, 800), (375, 667)):
+        ctx = browser.new_context(viewport={"width": width, "height": height})
+        state, beacons, errors = {}, [], []
+        ctx.route(HOST + "/**", lambda r: r.fulfill(status=200, content_type="text/html", body=state["html"]))
+        ctx.route(HOST + "/log", lambda r: (beacons.append(json.loads(r.request.post_data)), r.fulfill(status=201, body="{}")))
+        pg = ctx.new_page()
+        pg.set_default_timeout(5000)
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+
+        def visit(path="/", css="", keep=False, **cfg):
+            if not keep:
+                ctx.clear_cookies()
+                beacons.clear()
+            state["html"] = layout_page(css, **cfg)
+            pg.goto(HOST + path)
+
+        css_text = lambda: pg.evaluate("document.getElementById('consent-kit-css').textContent")
+        untouched = lambda: not ctx.cookies() and not beacons and pg.evaluate("ConsentKit.get()") is None
+        scroll = lambda: pg.evaluate("Math.round(scrollY)")
+
+        # Nothing set, or a value that does not exist: today's bottom bar, with no extra rules or elements.
+        visit()
+        plain, spot = css_text(), pg.evaluate(RECT, "#consent-kit")
+        check(f"[layouts {width}] default: bottom bar, 16px from the edge, no overlay", near(spot, expected("bottom", width, height, spot)) and "ck-lock" not in plain and not pg.query_selector("#consent-kit-layer") and pg.get_attribute("#consent-kit", "aria-modal") is None, spot)
+        for bad in ({"position": "bottom"}, {"position": "middle", "overlay": "yes"}, {"position": ["top"], "overlay": 1}):
+            visit(**bad)
+            check(f"[layouts {width}] {bad}: same as the default", css_text() == plain and pg.evaluate(RECT, "#consent-kit") == spot and not pg.query_selector("#consent-kit-layer"))
+
+        for pos in POSITIONS:
+            for overlay in (False, True):
+                tag = f"[layouts {width} {pos}{' overlay' if overlay else ''}]"
+                visit(position=pos, overlay=overlay, hideWhileOpen=["#page-input"])
+                spot = pg.evaluate(RECT, "#consent-kit")
+                check(f"{tag} sits where it should", near(spot, expected(pos, width, height, spot)), (spot, expected(pos, width, height, spot)))
+                stacked = pg.evaluate("document.querySelector('.ck-buttons').getBoundingClientRect().top >= document.querySelector('#consent-kit p').getBoundingClientRect().bottom")
+                check(f"{tag} message above the buttons in the card, the corner boxes and on phones", stacked == (width == 375 or pos not in ("top", "bottom")), stacked)
+                check(f"{tag} Accept and Reject both visible, level and styled the same", pg.evaluate(BUTTONS))
+                check(f"{tag} hideWhileOpen still hides", not pg.is_visible("#page-input"))
+                pg.screenshot(path=str(SHOTS / f"layout-{pos}{'-overlay' if overlay else ''}-{width}.png"))
+                title, length = pg.evaluate(RECT, "h1"), pg.evaluate("document.documentElement.scrollHeight")
+
+                if overlay:
+                    check(f"{tag} announced as a modal dialog", pg.eval_on_selector("#consent-kit", "e => [e.getAttribute('role'), e.getAttribute('aria-modal'), document.getElementById(e.getAttribute('aria-describedby')).tagName].join()") == "dialog,true,P")
+                    check(f"{tag} focus moves to the banner, not to a button", pg.evaluate("document.activeElement.id") == "consent-kit")
+                    # Points on the page and the sticky bar that the banner itself does not cover.
+                    points = [(x, y) for x, y in ((5, 5), (width - 5, 5), (5, height - 5), (width - 5, height - 5), (width / 2, height - 5), (20, 85)) if not (spot[0] <= x <= spot[2] and spot[1] <= y <= spot[3])]
+                    for x, y in points:
+                        pg.mouse.click(x, y)
+                    button = pg.evaluate("(() => { const r = document.getElementById('page-button').getBoundingClientRect(); return document.elementFromPoint(r.left + 5, r.top + 5).id; })()")
+                    check(f"{tag} clicks do not reach the page or its sticky bar", len(points) >= 3 and pg.evaluate("__clicks") == 0 and button != "page-button", (points, button))
+                    pg.keyboard.press("Escape"); pg.keyboard.press("Escape")
+                    check(f"{tag} layer clicks and Escape: still open, nothing recorded", pg.is_visible("#consent-kit") and pg.is_visible("#consent-kit-layer") and untouched())
+                    seen = []
+                    for key in ["Tab"] * 4 + ["Shift+Tab"] * 4:
+                        pg.keyboard.press(key)
+                        seen.append(pg.evaluate("document.activeElement.id || document.activeElement.tagName"))
+                    check(f"{tag} Tab and Shift+Tab stay inside", seen == ["A", "ck-reject", "ck-accept", "A", "ck-accept", "ck-reject", "A", "ck-accept"], seen)
+                    pg.evaluate("document.getElementById('page-button').focus()")
+                    check(f"{tag} a script cannot move the focus to the page", pg.evaluate("document.activeElement.id") == "consent-kit")
+                    pg.mouse.move(5, 5); pg.mouse.wheel(0, 400); pg.keyboard.press("PageDown"); pg.wait_for_timeout(120)
+                    check(f"{tag} page does not scroll", scroll() == 0, scroll())
+                else:
+                    pg.evaluate("document.getElementById('page-button').click()")
+                    check(f"{tag} page stays usable and the focus stays on it", pg.evaluate("__clicks") == 1 and pg.evaluate("document.activeElement === document.body") and pg.get_attribute("#consent-kit", "aria-live") == "polite")
+                    pg.keyboard.press("Escape")
+                    check(f"{tag} Escape records nothing", pg.is_visible("#consent-kit") and untouched())
+
+                pg.click("#ck-reject"); pg.wait_for_timeout(50)
+                closed = "!document.querySelector('#consent-kit:not([hidden]), #consent-kit-layer:not([hidden])') && !document.documentElement.className"
+                check(f"{tag} Reject closes it and is recorded", pg.evaluate(closed) and pg.evaluate("ConsentKit.get()") == "denied" and [b["choice"] for b in beacons] == ["denied"], beacons)
+                check(f"{tag} the page did not move", pg.evaluate(RECT, "h1") == title and pg.evaluate("document.documentElement.scrollHeight") == length, title)
+
+                # Reopened from the footer, far down the page: same place, and Accept gives scroll and focus back.
+                pg.evaluate("document.getElementById('reopen').scrollIntoView()"); pg.focus("#reopen"); pg.wait_for_timeout(50)
+                down = scroll()
+                pg.keyboard.press("Enter")
+                check(f"{tag} reopened from the footer in the same place", down > 500 and pg.evaluate(RECT, "#consent-kit") == spot and pg.is_visible("#consent-kit-layer") == overlay and scroll() == down, (down, scroll(), pg.evaluate(RECT, "#consent-kit"), spot))
+                pg.click("#ck-accept"); pg.wait_for_timeout(50)
+                back = pg.evaluate("document.activeElement.id") == "reopen" if overlay else True
+                check(f"{tag} Accept closes it, scroll and focus are back", pg.evaluate(closed) and pg.evaluate("ConsentKit.get()") == "granted" and scroll() == down and back, (scroll(), pg.evaluate("document.activeElement.id")))
+                pg.mouse.move(5, 200); pg.mouse.wheel(0, -300); pg.wait_for_timeout(120)
+                check(f"{tag} page scrolls again after the choice", scroll() < down, (scroll(), down))
+
+        # The policy has to be readable before choosing.
+        visit("/policy", position="center", overlay=True)
+        check(f"[layouts {width}] overlay stays off on the policy page itself", pg.is_visible("#consent-kit") and not pg.is_visible("#consent-kit-layer") and pg.get_attribute("#consent-kit", "aria-modal") is None and pg.evaluate("document.activeElement === document.body"))
+        visit("/?page_id=4", position="center", overlay=True, links={"en": "/?page_id=3"})
+        check(f"[layouts {width}] overlay on another page with plain permalinks", pg.is_visible("#consent-kit-layer"))
+        visit("/?page_id=3", keep=True, position="center", overlay=True, links={"en": "/?page_id=3"})
+        check(f"[layouts {width}] overlay off on the policy page with plain permalinks", pg.is_visible("#consent-kit") and not pg.is_visible("#consent-kit-layer"))
+
+        # An ad blocker that hides the banner, from the start or later, must not leave the page locked.
+        hide = "#consent-kit{display:none!important}"
+        free = "!document.querySelector('#consent-kit-layer:not([hidden])') && !document.documentElement.className.includes('ck-lock')"
+        visit(css=hide, position="center", overlay=True)
+        check(f"[layouts {width}] banner hidden by an ad blocker: page free, nothing recorded", pg.evaluate(free) and untouched())
+        visit(position="center", overlay=True)
+        locked = not pg.evaluate(free)
+        pg.add_style_tag(content=hide); pg.wait_for_timeout(100)
+        check(f"[layouts {width}] banner hidden later: overlay comes down, nothing recorded", locked and pg.evaluate(free) and untouched())
+
+        visit(position="center", theme={"maxWidth": "300px"})
+        spot = pg.evaluate(RECT, "#consent-kit")
+        check(f"[layouts {width}] theme.maxWidth overrides the width", spot[2] - spot[0] == 300, spot)
+
+        # The longest message allowed, on a short screen.
+        pg.set_viewport_size({"width": width if width > 600 else 320, "height": 360})
+        long = {"en": {"message": "Long text. " * 54, "accept": "Accept", "reject": "Reject", "link": "Cookie policy", "label": "Cookie consent"}}
+        for pos, overlay in [(p, False) for p in POSITIONS[1:]] + [(p, True) for p in POSITIONS]:
+            visit(position=pos, overlay=overlay, texts=long)
+            check(f"[layouts {width} {pos}{' overlay' if overlay else ''}] long message on a short screen: both buttons still visible", pg.evaluate(BUTTONS), pg.evaluate(RECT, "#consent-kit"))
+        pg.set_viewport_size({"width": width, "height": height})
+
+        # Themes that set overflow on <body> or <html>: locking must not make the page jump.
+        for css in ("html,body{height:100%}body{overflow-x:hidden}", "html{overflow-x:hidden}", "html{overflow-y:scroll}"):
+            visit(css=css, position="center", overlay=True)
+            pg.click("#ck-reject")
+            pg.evaluate("scrollTo(0, 700)")
+            pg.evaluate("ConsentKit.open()")
+            open_at = scroll()
+            pg.mouse.move(5, 200); pg.mouse.wheel(0, 300); pg.wait_for_timeout(120)
+            held_at = scroll()
+            pg.click("#ck-reject")
+            check(f"[layouts {width}] scroll lock with {css}", (open_at, held_at, scroll()) == (700, 700, 700), (open_at, held_at, scroll()))
+
+        check(f"[layouts {width}] no JS errors", not errors, errors)
+        ctx.close()
+
+    g = browser.new_context()
+    g.add_init_script("Object.defineProperty(navigator, 'globalPrivacyControl', {get: () => true});")
+    g.route(HOST + "/**", lambda r: r.fulfill(status=200, content_type="text/html", body=layout_page(position="center", overlay=True)))
+    gp = g.new_page(); gp.goto(HOST + "/")
+    check("[layouts] GPC: no banner, no overlay, page free", not gp.is_visible("#consent-kit") and not gp.is_visible("#consent-kit-layer") and gp.evaluate("document.documentElement.className") == "")
+    g.close()
+
+
+def scrollbar_shift(p):
+    """Desktop browsers with a visible scrollbar (Playwright hides it by default): locking must not move the page."""
+    b = p.chromium.launch(ignore_default_args=["--hide-scrollbars"])
+    pg = b.new_page(viewport={"width": 1000, "height": 700})
+    for css in ("", "html{overflow-x:hidden}"):
+        pg.route(HOST + "/**", lambda r: r.fulfill(status=200, content_type="text/html", body=layout_page(css + "h1{text-align:right}", position="center", overlay=True)))
+        pg.goto(HOST + "/")
+        bar = pg.evaluate("innerWidth - document.body.clientWidth")
+        open_at = pg.evaluate(RECT, "h1")
+        pg.click("#ck-reject")
+        check(f"[layouts] visible scrollbar{' with ' + css if css else ''}: the page keeps its width while locked", bar > 0 and pg.evaluate(RECT, "h1") == open_at, (bar, open_at, pg.evaluate(RECT, "h1")))
+        pg.unroute(HOST + "/**")
+        pg.context.clear_cookies()
+    b.close()
+
+
 if __name__ == "__main__":
-    sites = sys.argv[1:] or sorted(p.stem for p in (ROOT / "sites").glob("*.json"))
+    names = sys.argv[1:] or sorted(p.stem for p in (ROOT / "sites").glob("*.json")) + ["layouts"]
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for s in sites:
-            run(s, b)
+        for s in names:
+            if s == "layouts":
+                layouts(b)
+                scrollbar_shift(p)
+            else:
+                run(s, b)
         b.close()
     print(f"\n{sum(ok for _, ok in results)}/{len(results)} passed")
     sys.exit(0 if all(ok for _, ok in results) else 1)

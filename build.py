@@ -15,6 +15,7 @@ HERE = Path(__file__).parent
 DIST = HERE / "dist"
 REPO = "lum-earth/consent-kit"
 SIGNALS = {"ad_storage", "ad_user_data", "ad_personalization", "analytics_storage"}
+POSITIONS = ["bottom", "top", "center", "bottom-left", "bottom-right"]
 TEXT_KEYS = {"message", "accept", "reject", "link", "label"}
 
 
@@ -60,6 +61,10 @@ def check(cfg, name):
         errors.append("version must be a positive integer (raise it to ask everyone again)")
     if not set(cfg.get("grant", [])) <= SIGNALS:
         errors.append(f"grant may only contain {sorted(SIGNALS)}")
+    if cfg.get("position", "bottom") not in POSITIONS:
+        errors.append(f"position must be one of {', '.join(POSITIONS)}")
+    if not isinstance(cfg.get("overlay", False), bool):
+        errors.append("overlay must be true or false")
     texts = cfg.get("texts") or {}
     if not texts:
         errors.append("texts needs at least one language")
