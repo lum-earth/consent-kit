@@ -15,6 +15,9 @@
 	var GRANT = cfg.grant || ['analytics_storage'];
 	var CLEAR = cfg.clearCookies || ['_ga'];
 	var SIGNALS = ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage'];
+	// Where the banner sits. Its shape follows: top and bottom are bars, center is a card, the corners are small boxes.
+	var POSITION = ['bottom', 'top', 'center', 'bottom-left', 'bottom-right'].indexOf(cfg.position) === -1 ? 'bottom' : cfg.position;
+	var WIDTHS = { center: '440px', 'bottom-left': '360px', 'bottom-right': '360px' };
 	var listeners = [];
 
 	// Stored value: "<choice>.<consent id>.<policy version>". Plain "granted"/"denied"
@@ -115,11 +118,25 @@
 		accept: 'Accept', reject: 'Reject', link: 'Privacy policy', label: 'Cookie consent'
 	};
 
+	// What each position changes. The bottom bar has no extra rules.
+	function layout() {
+		if (POSITION === 'bottom') { return ''; }
+		// A long message scrolls inside the banner, so Accept and Reject stay on a small screen.
+		var long = '#consent-kit p{max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);overflow:auto}';
+		if (POSITION === 'top') { return '#consent-kit{top:16px;bottom:auto}' + long; }
+		var stacked = '#consent-kit{flex-direction:column;flex-wrap:nowrap;align-items:stretch}#consent-kit p{flex:0 1 auto}#consent-kit .ck-buttons button{flex:1 1 0}' + long;
+		if (POSITION === 'center') {
+			return '#consent-kit{top:16px;height:-moz-fit-content;height:fit-content;margin:auto;padding:20px}' + stacked;
+		}
+		return '#consent-kit{' + (POSITION === 'bottom-left' ? 'right' : 'left') + ':auto;width:calc(100% - 32px);margin:0}' + stacked +
+			'@media (max-width:600px){#consent-kit{max-width:none}}';
+	}
+
 	function css() {
 		var t = cfg.theme || {};
 		var v = function (k, dflt) { return t[k] || dflt; };
 		var hide = (cfg.hideWhileOpen || []).map(function (sel) { return '.ck-open ' + sel; }).join(',');
-		return '#consent-kit{position:fixed;left:16px;right:16px;bottom:16px;z-index:' + (cfg.zIndex || 99999) + ';max-width:' + v('maxWidth', '720px') + ';margin:0 auto;padding:14px 16px;box-sizing:border-box;' +
+		return '#consent-kit{position:fixed;left:16px;right:16px;bottom:16px;z-index:' + (cfg.zIndex || 99999) + ';max-width:' + v('maxWidth', WIDTHS[POSITION] || '720px') + ';margin:0 auto;padding:14px 16px;box-sizing:border-box;' +
 			'background:' + v('bg', '#fff') + ';color:' + v('fg', '#222') + ';border:1px solid ' + v('border', '#222') + ';border-radius:' + v('radius', '8px') + ';box-shadow:' + v('shadow', '0 4px 16px rgba(0,0,0,.15)') + ';' +
 			'display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:15px;line-height:1.45;text-align:left}' +
 			'#consent-kit[hidden]{display:none}' +
@@ -129,6 +146,7 @@
 			'#consent-kit button{font:inherit;margin:0;padding:8px 18px;border:1px solid ' + v('button', v('fg', '#222')) + ';border-radius:' + v('buttonRadius', '6px') + ';cursor:pointer;background:' + v('buttonBg', '#fff') + ';color:' + v('buttonText', v('button', v('fg', '#222'))) + '}' +
 			'#consent-kit button:hover{background:' + v('buttonHoverBg', v('buttonBg', '#fff')) + ';color:' + v('buttonHoverFg', v('button', v('fg', '#222'))) + '}' +
 			'#consent-kit button:focus-visible{outline:2px solid ' + v('button', v('fg', '#222')) + ';outline-offset:2px}' +
+			layout() +
 			(hide ? hide + '{display:none!important}' : '');
 	}
 

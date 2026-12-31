@@ -37,6 +37,11 @@ function consent_kit_config( $reset = false ) {
 	return $cfg;
 }
 
+/** Where the banner can sit. The first one is the default. */
+function consent_kit_positions() {
+	return array( 'bottom', 'top', 'center', 'bottom-left', 'bottom-right' );
+}
+
 /**
  * Check and clean a config before it is stored. Returns the clean array or a WP_Error listing every
  * problem. Values that reach CSS or HTML are restricted to safe characters.
@@ -46,7 +51,7 @@ function consent_kit_validate( $c ) {
 	if ( ! is_array( $c ) ) {
 		return new WP_Error( 'consent_kit_invalid', 'Config must be a JSON object.', array( 'status' => 400 ) );
 	}
-	$known = array( 'site', 'cookie', 'version', 'maxAgeDays', 'grant', 'clearCookies', 'defaultLang', 'texts', 'theme', 'zIndex', 'hideWhileOpen', 'respectGpc', 'logPath', 'wp' );
+	$known = array( 'site', 'cookie', 'version', 'maxAgeDays', 'grant', 'clearCookies', 'defaultLang', 'texts', 'theme', 'position', 'zIndex', 'hideWhileOpen', 'respectGpc', 'logPath', 'wp' );
 	foreach ( array_diff( array_keys( $c ), $known ) as $k ) {
 		$err[] = "unknown key \"$k\"";
 	}
@@ -115,9 +120,13 @@ function consent_kit_validate( $c ) {
 	}
 	$out['zIndex']     = isset( $c['zIndex'] ) ? (int) $c['zIndex'] : 99999;
 	$out['respectGpc'] = isset( $c['respectGpc'] ) ? (bool) $c['respectGpc'] : true;
-	// Only kept when set, so settings files without it still match the live settings.
+	// Only kept when set, so settings files without them still match the live settings.
 	if ( isset( $c['logPath'] ) ) {
 		$out['logPath'] = (bool) $c['logPath'];
+	}
+	// A position that does not exist falls back to the default instead of refusing the rest of the settings.
+	if ( isset( $c['position'] ) ) {
+		$out['position'] = in_array( $c['position'], consent_kit_positions(), true ) ? $c['position'] : consent_kit_positions()[0];
 	}
 	$out['hideWhileOpen'] = array();
 	foreach ( (array) ( $c['hideWhileOpen'] ?? array() ) as $sel ) {

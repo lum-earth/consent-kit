@@ -253,6 +253,28 @@ def settings_screen_first_run():
         pg.wait_for_load_state()
         check("site: left empty, falls back to this site's host", json.loads(wp("option", "get", "consent_kit_config", "--format=json"))["site"] == "localhost")
 
+        # Position.
+        stored = lambda: json.loads(wp("option", "get", "consent_kit_config", "--format=json"))
+        cfg = stored()
+        check("position: the form shows the default, and saving it stores nothing", pg.input_value("#ck-position") == "bottom" and "position" not in cfg, cfg)
+        pg.select_option("#ck-position", "center")
+        save.click()
+        pg.wait_for_load_state()
+        cfg = stored()
+        check("position: saved in wp-admin and shown again", cfg.get("position") == "center" and pg.input_value("#ck-position") == "center", cfg)
+        pg.screenshot(path=str(ROOT / "test" / "shots" / "settings-position.png"), full_page=True)
+        visitor = b.new_page(viewport={"width": 1280, "height": 800})
+        visitor.goto(BASE + "/")
+        check("position: visitors get the card in the middle", visitor.is_visible("#consent-kit")
+              and visitor.evaluate("(() => { const r = document.getElementById('consent-kit').getBoundingClientRect(); return Math.abs(r.top + r.bottom - innerHeight) <= 2 && r.width === 440; })()"))
+        visitor.close()
+        # A form changed by hand: a position that does not exist falls back to the default, and the rest is saved.
+        pg.evaluate("document.querySelector('#ck-position option:checked').value = 'middle\"><script>'")
+        save.click()
+        pg.wait_for_load_state()
+        cfg = stored()
+        check("position: a bad value from the form falls back to the default", "Settings saved." in pg.content() and cfg.get("position") == "bottom", cfg)
+
         pg.click("details.ck-adv > summary")
         pg.fill('input[name="ck[maxAgeDays]"]', "999")
         save.click()
@@ -340,6 +362,22 @@ def tests():
     check("settings screen: saving unchanged settings changes nothing", json.loads(before) == json.loads(after), (before, after))
     rc, out = configure(env, "quecafe", "--diff")
     check("settings screen: configure.py still sees no differences", rc == 0 and "no differences" in out, out)
+
+    # Position through configure.py and the config API.
+    rc, out = configure(env, "quecafe", "--set", "position=bottom-right")
+    check("configure.py: position is live", rc == 0 and '"position":"bottom-right"' in get("/"), out)
+    rc, out = configure(env, "quecafe", "--diff")
+    check("configure.py: no differences after setting it", rc == 0 and "no differences" in out, out)
+    rc, out = configure(env, "quecafe", "--set", "position=middle")
+    check("configure.py: a wrong position is refused before the push", rc != 0 and "position must be one of bottom, top" in out and '"position":"bottom-right"' in get("/"), out)
+    for bad in ("middle", ["top"]):
+        code, body = request("/wp-json/consent-kit/v1/config", json.dumps({**qc, "position": bad}), method="PUT", auth=f"ckadmin:{admin_pw}", ctype="application/json")
+        cfg = json.loads(wp("option", "get", "consent_kit_config", "--format=json"))
+        check(f"config API: position {bad} falls back to the default", code == 200 and cfg["position"] == "bottom", (code, body))
+    shutil.copy(ROOT / "sites" / "quecafe.json", tmp / "quecafe.json")
+    configure(env, "quecafe", "--push")
+    cfg = json.loads(wp("option", "get", "consent_kit_config", "--format=json"))
+    check("config API: position left out when not set, so older settings files still match", "position" not in cfg, list(cfg))
     shutil.rmtree(tmp, ignore_errors=True)
 
     html = get("/")

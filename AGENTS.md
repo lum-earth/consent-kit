@@ -55,6 +55,10 @@ Sites without WordPress follow [Next.js and React](README.md#nextjs-and-react) o
 Open **Settings > Consent Kit** in wp-admin. On a new site it has already checked the homepage and filled everything in.
 
 - **Banner.** Change the message so it names the kinds of cookies the site uses (for example "We use Google Analytics to count visits and affiliate cookies to see which links are used. They are only set if you accept."). Pick the policy page. "Match my site" takes the colours from a block theme.
+- **Position.** Look at the site on a computer and on a phone. When a sticky bar or pop-up sits where the banner would go, pick a position that doesn't cover it (`center`, `top` or a corner).
+  - `bottom` (the default) suits a site with nothing else fixed at the bottom.
+  - `center` is the hardest to ignore. It and `top` leave a sticky bottom bar free on every screen. Prefer `center` if the site also has a sticky header.
+  - `bottom-left` or `bottom-right` keeps clear of something in the other corner, such as a chat button. It still covers part of a bar that runs across the bottom, and on a phone it becomes a bar at the bottom itself.
 - **Trackers.** Leave "Handle trackers automatically" on. Every recognised tracker found on the homepage then waits until Accept, Reject deletes its cookies, and the cookie table lists it. "What visitors who don't accept may miss" shows the result. Trackers the check cannot see (from step 1, on other pages) go under Advanced > Other hosts.
 - **Checks** at the top must show no warnings or errors when you are done, apart from the other banner, which goes in step 6.
 
@@ -83,7 +87,7 @@ Deactivate the old banner plugin, or remove its script from the theme or tag man
 python audit.py https://example.com/ https://example.com/a-blog-post/
 ```
 
-It must exit with 0. Then, in wp-admin, press "Run checks again" and confirm there are no warnings. Open the site in a phone-sized window and confirm the banner shows Accept and Reject side by side and the footer link reopens it.
+It must exit with 0. Then, in wp-admin, press "Run checks again" and confirm there are no warnings. Open the site in a phone-sized window and confirm the banner shows Accept and Reject side by side, covers nothing that matters (a sticky bar, a pop-up, a chat button) and the footer link reopens it.
 
 ### 8. Report
 

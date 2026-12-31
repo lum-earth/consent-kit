@@ -33,6 +33,8 @@ export interface ConsentTheme {
   maxWidth?: string;
 }
 
+export type ConsentPosition = "bottom" | "top" | "center" | "bottom-left" | "bottom-right";
+
 export interface ConsentKitConfig {
   /** Host name recorded in the consent log. */
   site?: string;
@@ -55,6 +57,8 @@ export interface ConsentKitConfig {
   /** Policy link per language. */
   links?: Record<string, string>;
   theme?: ConsentTheme;
+  /** Where the banner sits, and its shape: a bar, a card in the middle or a box in a corner. Default "bottom". */
+  position?: ConsentPosition;
   zIndex?: number;
   /** CSS selectors hidden while the banner is open, for example a floating chat button. */
   hideWhileOpen?: string[];

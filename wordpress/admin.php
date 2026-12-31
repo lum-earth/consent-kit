@@ -797,6 +797,13 @@ function consent_kit_settings_from_post( $p, $current ) {
 		}
 	}
 
+	// Left out while it is the default and was never set, so settings pushed by configure.py stay identical.
+	$position = isset( $p['position'] ) ? sanitize_key( $p['position'] ) : '';
+	$position = in_array( $position, consent_kit_positions(), true ) ? $position : consent_kit_positions()[0];
+	if ( isset( $cfg['position'] ) || consent_kit_positions()[0] !== $position ) {
+		$cfg['position'] = $position;
+	}
+
 	if ( isset( $p['site'] ) ) {
 		$site = sanitize_text_field( $p['site'] );
 		if ( '' === $site ) {
@@ -1214,6 +1221,23 @@ function consent_kit_settings_page() {
 				);
 				?>
 				<p class="description">The page the banner links to: your cookie policy, or your privacy policy if it covers cookies. Add <code>[consent_kit_cookies]</code> to it for an up-to-date cookie table, and <code>[consent_kit_settings_link]</code> to your footer so visitors can change their choice.</p>
+			</td></tr>
+			<tr><th scope="row"><label for="ck-position">Position</label></th><td>
+				<select id="ck-position" name="ck[position]">
+					<?php
+					$position_labels = array(
+						'bottom'       => 'Bar at the bottom (default)',
+						'top'          => 'Bar at the top',
+						'center'       => 'Card in the middle',
+						'bottom-left'  => 'Small box, bottom left',
+						'bottom-right' => 'Small box, bottom right',
+					);
+					foreach ( consent_kit_positions() as $k ) {
+						echo '<option value="' . esc_attr( $k ) . '" ' . selected( $cfg['position'] ?? 'bottom', $k, false ) . '>' . esc_html( $position_labels[ $k ] ) . '</option>';
+					}
+					?>
+				</select>
+				<p class="description">On phones the small boxes become a bar at the bottom. If the site has its own bar at the bottom, choose the top or the middle so the banner does not cover it.</p>
 			</td></tr>
 			<?php
 			foreach ( $main_colours as $k ) {
