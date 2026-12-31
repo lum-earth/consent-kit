@@ -797,15 +797,11 @@ function consent_kit_settings_from_post( $p, $current ) {
 		}
 	}
 
-	// Left out while they are the default and were never set, so settings pushed by configure.py stay identical.
+	// Left out while it is the default and was never set, so settings pushed by configure.py stay identical.
 	$position = isset( $p['position'] ) ? sanitize_key( $p['position'] ) : '';
 	$position = in_array( $position, consent_kit_positions(), true ) ? $position : consent_kit_positions()[0];
 	if ( isset( $cfg['position'] ) || consent_kit_positions()[0] !== $position ) {
 		$cfg['position'] = $position;
-	}
-	$overlay = isset( $p['overlay'] ) && '1' === $p['overlay'];
-	if ( isset( $cfg['overlay'] ) || $overlay ) {
-		$cfg['overlay'] = $overlay;
 	}
 
 	if ( isset( $p['site'] ) ) {
@@ -1242,10 +1238,6 @@ function consent_kit_settings_page() {
 					?>
 				</select>
 				<p class="description">On phones the small boxes become a bar at the bottom. If the site has its own bar at the bottom, choose the top or the middle so the banner does not cover it.</p>
-			</td></tr>
-			<tr><th scope="row">Overlay</th><td>
-				<label><input type="checkbox" name="ck[overlay]" value="1" <?php checked( ! empty( $cfg['overlay'] ) ); ?>> Visitors must choose before using the page</label>
-				<p class="description">Dims the page until the visitor presses Accept or Reject. Goes best with the card in the middle. The policy page stays readable, so visitors can read it before they choose.</p>
 			</td></tr>
 			<?php
 			foreach ( $main_colours as $k ) {

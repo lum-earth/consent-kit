@@ -51,7 +51,7 @@ function consent_kit_validate( $c ) {
 	if ( ! is_array( $c ) ) {
 		return new WP_Error( 'consent_kit_invalid', 'Config must be a JSON object.', array( 'status' => 400 ) );
 	}
-	$known = array( 'site', 'cookie', 'version', 'maxAgeDays', 'grant', 'clearCookies', 'defaultLang', 'texts', 'theme', 'position', 'overlay', 'zIndex', 'hideWhileOpen', 'respectGpc', 'logPath', 'wp' );
+	$known = array( 'site', 'cookie', 'version', 'maxAgeDays', 'grant', 'clearCookies', 'defaultLang', 'texts', 'theme', 'position', 'zIndex', 'hideWhileOpen', 'respectGpc', 'logPath', 'wp' );
 	foreach ( array_diff( array_keys( $c ), $known ) as $k ) {
 		$err[] = "unknown key \"$k\"";
 	}
@@ -124,12 +124,9 @@ function consent_kit_validate( $c ) {
 	if ( isset( $c['logPath'] ) ) {
 		$out['logPath'] = (bool) $c['logPath'];
 	}
-	// A layout that does not exist falls back to the default instead of refusing the rest of the settings.
+	// A position that does not exist falls back to the default instead of refusing the rest of the settings.
 	if ( isset( $c['position'] ) ) {
 		$out['position'] = in_array( $c['position'], consent_kit_positions(), true ) ? $c['position'] : consent_kit_positions()[0];
-	}
-	if ( isset( $c['overlay'] ) ) {
-		$out['overlay'] = true === $c['overlay'];
 	}
 	$out['hideWhileOpen'] = array();
 	foreach ( (array) ( $c['hideWhileOpen'] ?? array() ) as $sel ) {

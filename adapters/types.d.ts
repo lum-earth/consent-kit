@@ -59,8 +59,6 @@ export interface ConsentKitConfig {
   theme?: ConsentTheme;
   /** Where the banner sits, and its shape: a bar, a card in the middle or a box in a corner. Default "bottom". */
   position?: ConsentPosition;
-  /** Dim the page and keep it out of use until Accept or Reject. Off on the policy page itself. Default false. */
-  overlay?: boolean;
   zIndex?: number;
   /** CSS selectors hidden while the banner is open, for example a floating chat button. */
   hideWhileOpen?: string[];

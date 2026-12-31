@@ -17,8 +17,7 @@
 	var SIGNALS = ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage'];
 	// Where the banner sits. Its shape follows: top and bottom are bars, center is a card, the corners are small boxes.
 	var POSITION = ['bottom', 'top', 'center', 'bottom-left', 'bottom-right'].indexOf(cfg.position) === -1 ? 'bottom' : cfg.position;
-	// Dim the page and keep it out of use until the visitor presses Accept or Reject.
-	var OVERLAY = cfg.overlay === true;
+	var WIDTHS = { center: '440px', 'bottom-left': '360px', 'bottom-right': '360px' };
 	var listeners = [];
 
 	// Stored value: "<choice>.<consent id>.<policy version>". Plain "granted"/"denied"
@@ -119,37 +118,25 @@
 		accept: 'Accept', reject: 'Reject', link: 'Privacy policy', label: 'Cookie consent'
 	};
 
-	// What each position changes. The plain bottom bar has no extra rules.
+	// What each position changes. The bottom bar has no extra rules.
 	function layout() {
-		var stacked = '#consent-kit{flex-direction:column;flex-wrap:nowrap;align-items:stretch}#consent-kit p{flex:0 1 auto}#consent-kit .ck-buttons button{flex:1 1 0}';
-		var out = '';
-		if (POSITION === 'top') {
-			out = '#consent-kit{top:16px;bottom:auto}';
-		} else if (POSITION === 'center') {
-			out = '#consent-kit{top:16px;height:-moz-fit-content;height:fit-content;margin:auto;padding:20px}' + stacked;
-		} else if (POSITION !== 'bottom') {
-			out = '#consent-kit{' + (POSITION === 'bottom-left' ? 'right' : 'left') + ':auto;width:calc(100% - 32px);margin:0}' + stacked +
-				'@media (max-width:600px){#consent-kit{max-width:none}}';
-		}
-		if (OVERLAY) {
-			out += '#consent-kit-layer{position:fixed;top:0;right:0;bottom:0;left:0;z-index:' + TOP + ';background:rgba(0,0,0,.6);touch-action:none}' +
-				'#consent-kit-layer[hidden]{display:none}' +
-				'#consent-kit:focus{outline:none}' +
-				'.ck-lock-page,.ck-lock-body body{overflow:hidden!important}' +
-				'.ck-keep-gutter{scrollbar-gutter:stable!important}';
-		}
+		if (POSITION === 'bottom') { return ''; }
 		// A long message scrolls inside the banner, so Accept and Reject stay on a small screen.
-		return out && out + '#consent-kit p{max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);overflow:auto;overscroll-behavior:contain}';
+		var long = '#consent-kit p{max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);overflow:auto}';
+		if (POSITION === 'top') { return '#consent-kit{top:16px;bottom:auto}' + long; }
+		var stacked = '#consent-kit{flex-direction:column;flex-wrap:nowrap;align-items:stretch}#consent-kit p{flex:0 1 auto}#consent-kit .ck-buttons button{flex:1 1 0}' + long;
+		if (POSITION === 'center') {
+			return '#consent-kit{top:16px;height:-moz-fit-content;height:fit-content;margin:auto;padding:20px}' + stacked;
+		}
+		return '#consent-kit{' + (POSITION === 'bottom-left' ? 'right' : 'left') + ':auto;width:calc(100% - 32px);margin:0}' + stacked +
+			'@media (max-width:600px){#consent-kit{max-width:none}}';
 	}
-
-	var TOP = 2147483647; // The highest z-index there is. With the overlay, nothing on the page may cover the buttons or stay clickable.
-	var WIDTHS = { center: '440px', 'bottom-left': '360px', 'bottom-right': '360px' };
 
 	function css() {
 		var t = cfg.theme || {};
 		var v = function (k, dflt) { return t[k] || dflt; };
 		var hide = (cfg.hideWhileOpen || []).map(function (sel) { return '.ck-open ' + sel; }).join(',');
-		return '#consent-kit{position:fixed;left:16px;right:16px;bottom:16px;z-index:' + (OVERLAY ? TOP : cfg.zIndex || 99999) + ';max-width:' + v('maxWidth', WIDTHS[POSITION] || '720px') + ';margin:0 auto;padding:14px 16px;box-sizing:border-box;' +
+		return '#consent-kit{position:fixed;left:16px;right:16px;bottom:16px;z-index:' + (cfg.zIndex || 99999) + ';max-width:' + v('maxWidth', WIDTHS[POSITION] || '720px') + ';margin:0 auto;padding:14px 16px;box-sizing:border-box;' +
 			'background:' + v('bg', '#fff') + ';color:' + v('fg', '#222') + ';border:1px solid ' + v('border', '#222') + ';border-radius:' + v('radius', '8px') + ';box-shadow:' + v('shadow', '0 4px 16px rgba(0,0,0,.15)') + ';' +
 			'display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:15px;line-height:1.45;text-align:left}' +
 			'#consent-kit[hidden]{display:none}' +
@@ -164,79 +151,12 @@
 	}
 
 	var box = null;
-	var layer = null;
-	var policy = '';
 	var lang = pickLang();
-	var blocking = false; // the overlay is up
-	var before = null; // what had the focus before it
-	var refocusing = false;
 
 	function show(open) {
 		if (!box) { return; }
 		box.hidden = !open;
 		d.documentElement.classList.toggle('ck-open', open);
-		if (OVERLAY) { block(open && box.offsetWidth > 0 && !onPolicyPage()); }
-	}
-
-	// The policy has to be readable before choosing, so the overlay stays off on the page the banner links to.
-	function onPolicyPage() {
-		if (!policy) { return false; }
-		var a = d.createElement('a');
-		a.href = policy;
-		var path = function (l) { return l.pathname.replace(/\/$/, ''); };
-		return a.host === location.host && path(a) === path(location) && (!a.search || a.search === location.search);
-	}
-
-	// Put the overlay up or take it down. Nothing here records a choice; only the two buttons do.
-	function block(on) {
-		if (on === blocking) { return; }
-		blocking = on;
-		layer.hidden = !on;
-		var root = d.documentElement;
-		if (on) {
-			before = d.activeElement;
-			box.setAttribute('aria-modal', 'true');
-			box.setAttribute('aria-describedby', 'ck-message');
-			box.setAttribute('tabindex', '-1');
-			// Moving the focus here already announces the banner.
-			box.removeAttribute('aria-live');
-			// Keep the space of a visible scrollbar, so locking the scroll does not move the page.
-			if (w.innerWidth > root.clientWidth) { root.classList.add('ck-keep-gutter'); }
-			// The window takes its overflow from <body> unless <html> sets one. Lock the one in use, or the page jumps.
-			root.classList.add(w.getComputedStyle(root).overflowY === 'visible' ? 'ck-lock-body' : 'ck-lock-page');
-			// The banner itself gets the focus, not a button: that would favour one, and a stray Enter would press it.
-			box.focus({ preventScroll: true });
-		} else {
-			root.classList.remove('ck-lock-body', 'ck-lock-page', 'ck-keep-gutter');
-			['aria-modal', 'aria-describedby', 'tabindex'].forEach(function (name) { box.removeAttribute(name); });
-			box.setAttribute('aria-live', 'polite');
-			if (before && before !== d.body && d.contains(before)) { before.focus({ preventScroll: true }); }
-			before = null;
-		}
-	}
-
-	function guard() {
-		// Tab and Shift+Tab go round the link and the buttons.
-		d.addEventListener('keydown', function (e) {
-			if (!blocking || e.key !== 'Tab') { return; }
-			e.preventDefault();
-			var stops = box.querySelectorAll('a[href],button');
-			var at = Array.prototype.indexOf.call(stops, d.activeElement);
-			stops[e.shiftKey ? (at < 1 ? stops.length : at) - 1 : (at + 1) % stops.length].focus();
-		}, true);
-		// A script on the page that takes the focus gives it back. The flag stops a loop with another focus trap.
-		d.addEventListener('focusin', function (e) {
-			if (!blocking || refocusing || box.contains(e.target)) { return; }
-			refocusing = true;
-			box.focus({ preventScroll: true });
-			refocusing = false;
-		});
-		// Ad blockers can hide the banner at any moment. Without its buttons the page must not stay locked.
-		if (w.ResizeObserver) {
-			new w.ResizeObserver(function () { if (!box.offsetWidth) { block(false); } }).observe(box);
-		}
-		// Pressing the layer would move the focus to the page.
-		layer.addEventListener('mousedown', function (e) { e.preventDefault(); });
 	}
 
 	function choose(choice) {
@@ -276,7 +196,6 @@
 		var p = d.createElement('p');
 		p.appendChild(d.createTextNode((t.message || FALLBACK.message) + (href ? ' ' : '')));
 		if (href) {
-			policy = href;
 			var a = d.createElement('a');
 			a.href = href;
 			a.textContent = t.link || FALLBACK.link;
@@ -294,15 +213,7 @@
 		});
 		box.appendChild(p);
 		box.appendChild(buttons);
-		if (OVERLAY) {
-			layer = d.createElement('div');
-			layer.id = 'consent-kit-layer';
-			layer.hidden = true;
-			p.id = 'ck-message';
-			d.body.appendChild(layer);
-		}
 		d.body.appendChild(box);
-		if (OVERLAY) { guard(); }
 
 		// Any link to #cookie-settings reopens the banner so visitors can change their choice.
 		d.addEventListener('click', function (e) {

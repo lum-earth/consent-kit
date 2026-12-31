@@ -63,8 +63,6 @@ def check(cfg, name):
         errors.append(f"grant may only contain {sorted(SIGNALS)}")
     if cfg.get("position", "bottom") not in POSITIONS:
         errors.append(f"position must be one of {', '.join(POSITIONS)}")
-    if not isinstance(cfg.get("overlay", False), bool):
-        errors.append("overlay must be true or false")
     texts = cfg.get("texts") or {}
     if not texts:
         errors.append("texts needs at least one language")

@@ -62,7 +62,6 @@
       }
     },
     "position": { "enum": ["bottom", "top", "center", "bottom-left", "bottom-right"], "default": "bottom", "description": "Where the banner sits, and its shape: a bar (bottom, top), a card in the middle (center) or a small box in a corner. On phones the corner boxes become a bar at the bottom." },
-    "overlay": { "type": "boolean", "default": false, "description": "Dim the page and keep it out of use until the visitor presses Accept or Reject. Not shown on the policy page the banner links to. The banner then sits above everything and zIndex is not used." },
     "zIndex": { "type": "integer", "default": 99999 },
     "respectGpc": { "type": "boolean", "default": true, "description": "Treat the Global Privacy Control signal as Reject when there is no choice yet (no banner, nothing stored). Never read as Accept." },
     "logPath": { "type": "boolean", "default": true, "description": "Send the page path with each choice to the log. Default true." },

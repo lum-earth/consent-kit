@@ -12,7 +12,7 @@ A cookie banner for any website. It asks visitors before any tracking starts, ho
 - **Logs every choice** with a random ID, the choice, the policy version, the page and the time, without any IP address.
 - **Respects Global Privacy Control.** A browser that sends GPC is treated as Reject until the visitor chooses otherwise.
 - **Fits the site.** Wording per language, the site's own colours, and the page's own font.
-- **Sits where it suits the page.** A bar at the bottom or top, a card in the middle or a small box in a corner, with an optional overlay that asks for a choice before the page can be used.
+- **Sits where it suits the page.** A bar at the bottom or top, a card in the middle or a small box in a corner.
 
 [docs/REGULATIONS.md](docs/REGULATIONS.md) lists the EU, Spanish, UK, Californian and Google rules this follows, with official links. AI agents (and people) putting the kit on a site follow [AGENTS.md](AGENTS.md), which gives the order of work and the points where a person decides.
 
@@ -39,7 +39,7 @@ A cookie banner for any website. It asks visitors before any tracking starts, ho
 ### The settings screen
 Settings > Consent Kit has three tabs.
 
-- **Settings.** The banner's wording, policy page, main colours, position and overlay, and the trackers. With "Handle trackers automatically" on (the default for new sites), every recognised tracker found on the homepage is held back until Accept each time you save or run the checks, Accept allows analytics (and the advertising signals if Google Ads is on the site), Reject deletes their cookies, and the cookie table gets a row for each. Trackers are only ever added, never removed, because the check sees the homepage only. Everything else (trackers one by one, the cookie table, languages, more colours, the consent log, the cookie name) is under Advanced. Next to Save, "What visitors who don't accept may miss" names the pop-ups, forms, chat and measurement that may be affected, as a starting point for your own check. It also names plugins whose own scripts are held back through `wp.block`, which the homepage check leaves out. Checks at the top warn about trackers that run before a choice, other banners, ads, policies hosted elsewhere, a missing policy page or cookie table, and a missing "Cookie settings" link.
+- **Settings.** The banner's wording, policy page, main colours and position, and the trackers. With "Handle trackers automatically" on (the default for new sites), every recognised tracker found on the homepage is held back until Accept each time you save or run the checks, Accept allows analytics (and the advertising signals if Google Ads is on the site), Reject deletes their cookies, and the cookie table gets a row for each. Trackers are only ever added, never removed, because the check sees the homepage only. Everything else (trackers one by one, the cookie table, languages, more colours, the consent log, the cookie name) is under Advanced. Next to Save, "What visitors who don't accept may miss" names the pop-ups, forms, chat and measurement that may be affected, as a starting point for your own check. It also names plugins whose own scripts are held back through `wp.block`, which the homepage check leaves out. Checks at the top warn about trackers that run before a choice, other banners, ads, policies hosted elsewhere, a missing policy page or cookie table, and a missing "Cookie settings" link.
 - **Consent log.** The last 30 days with the acceptance rate, a lookup by consent ID, and CSV export.
 - **Banner versions.** What the banner said for each policy version, so a consent ID in the log can be matched to the wording that visitor saw.
 
@@ -159,9 +159,8 @@ The same settings work on every stack. [schema/config.schema.json](schema/config
 | `clearCookies` | All | Cookie names or prefixes deleted on Reject (default `_ga`). |
 | `texts.<lang>`, `defaultLang` | All | Wording per language (`message`, `accept`, `reject`, `link`, `label`). The language comes from `<html lang>`, or Polylang on WordPress. |
 | `theme` | All | Colours and rounding (`bg`, `fg`, `border`, `link`, `button`, `buttonText`, `buttonBg`, `buttonHoverBg`, `buttonHoverFg`, `radius`, `buttonRadius`, `shadow`, `maxWidth`). |
-| `position` | All | Where the banner sits (see [Position and overlay](#position-and-overlay)): `bottom` (default), `top`, `center`, `bottom-left` or `bottom-right`. |
-| `overlay` | All | Dim the page and keep it out of use until the visitor chooses (default off). |
-| `zIndex`, `hideWhileOpen` | All | Stacking order (not used with `overlay`, which goes above everything), and CSS selectors hidden while the banner is open (for example a chat bubble). |
+| `position` | All | Where the banner sits (see [Position](#position)): `bottom` (default), `top`, `center`, `bottom-left` or `bottom-right`. |
+| `zIndex`, `hideWhileOpen` | All | Stacking order, and CSS selectors hidden while the banner is open (for example a chat bubble). |
 | `respectGpc` | All | Treat Global Privacy Control as Reject (default on). |
 | `logPath` | All | Send the page path with each choice to the log (default on). Turn it off when paths can carry codes or user IDs, such as `/invite/<code>/`. |
 | `links.<lang>` | Not WordPress | Link to the privacy policy per language. |
@@ -173,7 +172,7 @@ The same settings work on every stack. [schema/config.schema.json](schema/config
 | `wp.legalPages` | WordPress | Page slugs that get noindex. |
 | `wp.log`, `wp.logRetentionDays`, `wp.allowedOrigins` | WordPress | Consent log on or off, how long it is kept, and other hosts allowed to log here. |
 
-### Position and overlay
+### Position
 
 | `position` | On a computer | On a phone (up to 600px wide) |
 |---|---|---|
@@ -182,11 +181,7 @@ The same settings work on every stack. [schema/config.schema.json](schema/config
 | `center` | Card in the middle, 440px wide, message above the buttons | The same, with side margins |
 | `bottom-left`, `bottom-right` | Box in the corner, 360px wide, message above the buttons | Bar at the bottom, full width |
 
-`theme.maxWidth` replaces the width, except for the corner boxes on a phone. Accept and Reject are side by side with the same style in every layout, and the banner never moves the page.
-
-With `overlay` on, a dark layer covers the page. The page can't be clicked, scrolled or reached with the keyboard until the visitor presses Accept or Reject. Clicking the layer or pressing Escape does nothing. It works with any position and goes best with `center`. On the policy page the banner links to, the banner shows without the overlay, so visitors can read the policy before they choose. Reject opens the page just as Accept does. If an ad blocker hides the banner, the overlay goes away too, and nothing is recorded.
-
-An unknown `position` counts as `bottom`, and `overlay` is on only when it is `true`.
+`theme.maxWidth` replaces the width, except for the corner boxes on a phone. In every position Accept and Reject are side by side with the same style, the page stays usable behind the banner, and the banner never moves the page. An unknown value counts as `bottom`.
 
 ## The consent log
 
