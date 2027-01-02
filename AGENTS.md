@@ -89,6 +89,8 @@ python audit.py https://example.com/ https://example.com/a-blog-post/
 
 It must exit with 0. Then, in wp-admin, press "Run checks again" and confirm there are no warnings. Open the site in a phone-sized window and confirm the banner shows Accept and Reject side by side, covers nothing that matters (a sticky bar, a pop-up, a chat button) and the footer link reopens it.
 
+If the audit flags `_GRECAPTCHA`, the site's forms use Google reCAPTCHA, which needs consent. Suggest switching them to an alternative such as Cloudflare Turnstile. Do not add the cookie to the essential list.
+
 ### 8. Report
 
 Tell the person, in a few lines: what was on the site before, what changed, the audit result, and anything left for them (approving the policy, cancelling the old service, cookies the audit flagged but you could not place).

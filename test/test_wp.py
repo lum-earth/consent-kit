@@ -135,6 +135,21 @@ def fake_plugin(folder, name):
     wp("eval", f"$d = WP_PLUGIN_DIR . '/{folder}'; wp_mkdir_p($d); file_put_contents($d . '/{folder}.php', \"<?php\\n/**\\n * Plugin Name: {name}\\n */\\n\");")
 
 
+def recaptcha_tests():
+    """reCAPTCHA shares hosts with harmless scripts, so it is found by path and warned about unless held back."""
+    def warned(html, block="array()"):
+        out = wp_admin("foreach (consent_kit_checks(array('wp' => array('policyPage' => 'x', 'block' => " + block + ")), consent_kit_scan_html('" + html + "', 'localhost')) as $i) { echo $i['level'] . ': ' . $i['text'] . PHP_EOL; }")
+        return "warning: Google reCAPTCHA loads" in out, out
+    v3 = '<script src="https://www.google.com/recaptcha/api.js?render=abc"></script>'
+    for name, html in (("v3 script", v3), ("recaptcha.net", '<script src="https://www.recaptcha.net/recaptcha/api.js"></script>'), ("escaped address in JSON", '<script>var s = {"u":"https:\\/\\/www.google.com\\/recaptcha\\/api.js"};</script>')):
+        hit, out = warned(html)
+        check(f"checks: reCAPTCHA warned about ({name})", hit, out)
+    hit, out = warned(v3, "array('google.com/recaptcha')")
+    check("checks: no reCAPTCHA warning once it is held back", not hit, out)
+    hit, out = warned('<script src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script><script src="https://www.google.com/jsapi"></script><script src="https://www.gstatic.com/charts/loader.js"></script>')
+    check("checks: Turnstile and other Google scripts give no reCAPTCHA warning", not hit, out)
+
+
 def impact(block, hosts=()):
     """What consent_kit_impact() says for these wp.block entries and homepage hosts."""
     return json.loads(wp_admin(f"echo wp_json_encode(consent_kit_impact(array('wp' => array('block' => json_decode('{json.dumps(list(block))}', true))), array('hosts' => json_decode('{json.dumps(list(hosts))}', true))));"))
@@ -312,6 +327,7 @@ def tests():
     check("checks: other banner, ad network and hosted policy recognised", scan["banners"] == ["iubenda"] and scan["ads"] == ["Google AdSense"] and scan["hosted_policies"] == ["AdOpt"] and scan["settings_link"] is False, scan)
     msgs = wp_admin("foreach (consent_kit_checks(array('wp' => array('policyPage' => 'x')), consent_kit_scan_html('" + other + "', 'localhost')) as $i) { echo $i['level'] . ': ' . $i['text'] . PHP_EOL; }")
     check("checks: ads site told to keep a certified banner", "error: This site shows ads from Google AdSense" in msgs and "IAB TCF" in msgs, msgs)
+    recaptcha_tests()
 
     impact_tests()
     settings_screen_first_run()

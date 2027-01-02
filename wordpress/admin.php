@@ -197,7 +197,10 @@ function consent_kit_visible_plugins() {
 	);
 }
 
-/** Script hosts that never need consent here (fonts, code libraries, anti-spam, payments). */
+/**
+ * Script hosts that never need consent here (fonts, code libraries, anti-spam, payments). Google
+ * reCAPTCHA shares its hosts with harmless scripts, so consent_kit_scan_html() looks for it by path.
+ */
 function consent_kit_harmless_hosts() {
 	return array( 'fonts.googleapis.com', 'fonts.gstatic.com', 'ajax.googleapis.com', 'www.gstatic.com', 'code.jquery.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com', 's.w.org', 'challenges.cloudflare.com', 'www.google.com', 'js.stripe.com', 'www.paypal.com', 'use.typekit.net', 'kit.fontawesome.com' );
 }
@@ -282,6 +285,7 @@ function consent_kit_scan_html( $html, $own_host ) {
 		'banners'         => array(),
 		'ads'             => array(),
 		'hosted_policies' => array(),
+		'recaptcha'       => false,
 		'settings_link'   => false,
 	);
 	if ( ! is_string( $html ) || '' === $html ) {
@@ -327,6 +331,8 @@ function consent_kit_scan_html( $html, $own_host ) {
 		}
 		$out[ $key ] = array_values( array_unique( $out[ $key ] ) );
 	}
+	// The slashes may be escaped, when the address sits in a script's JSON settings.
+	$out['recaptcha']     = (bool) preg_match( '#(?:google\.com|recaptcha\.net)\\\\?/recaptcha\\\\?/#i', $html );
 	$out['settings_link'] = (bool) preg_match( '#href\s*=\s*["\'][^"\']*\#cookie-settings["\']#i', $html );
 	return $out;
 }
@@ -540,6 +546,16 @@ function consent_kit_checks( $cfg, $scan ) {
 	}
 	if ( $unhandled ) {
 		$add( 'warning', sprintf( 'These trackers load before visitors choose: %s. Turn on "Handle trackers automatically", or tick them under Advanced.', implode( ', ', array_unique( $unhandled ) ) ) );
+	}
+
+	if ( ! empty( $scan['recaptcha'] ) ) {
+		$held = false;
+		foreach ( $block as $b ) {
+			$held = $held || ( is_string( $b ) && '' !== $b && ( false !== strpos( 'https://www.google.com/recaptcha/api.js', $b ) || false !== strpos( 'https://www.recaptcha.net/recaptcha/api.js', $b ) ) );
+		}
+		if ( ! $held ) {
+			$add( 'warning', 'Google reCAPTCHA loads before visitors choose, and it can set a cookie (_GRECAPTCHA) that needs consent. Switch your forms to an alternative such as Cloudflare Turnstile. Holding reCAPTCHA back until Accept can stop the forms working for visitors who reject.' );
+		}
 	}
 
 	$policy_id = consent_kit_policy_page_id( $cfg['wp']['policyPage'] ?? '' );
